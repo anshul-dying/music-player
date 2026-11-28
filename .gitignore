@@ -43,3 +43,6 @@ useful_commands
 
 # generated extension downloads
 frontend/app/public/downloads/*.zip
+
+# k6 generated reports
+k6/reports/
