@@ -17,6 +17,8 @@ import {
 } from './contexts';
 import { parseSearchResults } from './searchParsers';
 import { parseCategorizedSearchResults } from './categorizedSearchParser';
+import { preferOfficialAtvTracks } from './audioFirst';
+import { fetchSearchSuggestions, type SearchSuggestion } from './searchSuggestionsParser';
 import { parseHomeFeed, parseNextRadio, type SyntheticShelfOptions } from './feedParsers';
 import { parseRelatedBrowse } from './nextRadioParsers';
 import {
@@ -36,6 +38,8 @@ export * from './contexts';
 export * from './parsers';
 export * from './shelfParsers';
 export * from './searchParsers';
+export * from './searchSuggestionsParser';
+export * from './audioFirst';
 export * from './feedParsers';
 export * from './browseParsers';
 export * from './libraryParsers';
@@ -115,7 +119,8 @@ export class InnerTubeClient {
     clientName: InnerTubeClientName = 'WEB_REMIX',
     params?: string
   ): Promise<CategorizedSearchResults> {
-    return parseCategorizedSearchResults(await this.fetchSearchRaw(query, clientName, params));
+    const parsed = parseCategorizedSearchResults(await this.fetchSearchRaw(query, clientName, params));
+    return { ...parsed, songs: preferOfficialAtvTracks(parsed.songs) };
   }
 
   private async fetchSearchRaw(query: string, clientName: InnerTubeClientName, params?: string): Promise<any> {
@@ -278,11 +283,7 @@ export class InnerTubeClient {
   /**
    * Update like status for a video ('LIKE' or 'INDIFFERENT')
    */
-  async setLikeStatus(
-    videoId: string,
-    status: 'LIKE' | 'INDIFFERENT',
-    clientName: InnerTubeClientName = 'WEB_REMIX'
-  ): Promise<boolean> {
+  async setLikeStatus(videoId: string, status: 'LIKE' | 'INDIFFERENT', clientName: InnerTubeClientName = 'WEB_REMIX'): Promise<boolean> {
     return requestLikeStatus(this.network, this.baseUrl, videoId, status, clientName);
   }
 
@@ -291,4 +292,5 @@ export class InnerTubeClient {
   parseSearchResults(data: any): Track[] { return parseSearchResults(data); }
   parseLikedVideos(data: any): Track[] { return parseLikedVideos(data); }
   parseLibraryPlaylists(data: any): RemotePlaylistDetails[] { return parseLibraryPlaylists(data); }
+  getSearchSuggestions(input: string, clientName: InnerTubeClientName = 'WEB_REMIX'): Promise<SearchSuggestion[]> { return fetchSearchSuggestions(this.network, this.baseUrl, input, clientName); }
 }

@@ -119,6 +119,35 @@ export class QueueManager {
     return { removed: true, nextAction: 'none', nextIndex: this.currentIndex };
   }
 
+  moveQueueItem(fromIndex: number, toIndex: number): { moved: boolean; currentIndex: number } {
+    if (
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= this.queue.length ||
+      toIndex >= this.queue.length ||
+      fromIndex === toIndex
+    ) {
+      return { moved: false, currentIndex: this.currentIndex };
+    }
+
+    const [movedTrack] = this.queue.splice(fromIndex, 1);
+    const [movedPlayed] = this.played.splice(fromIndex, 1);
+    this.queue.splice(toIndex, 0, movedTrack);
+    this.played.splice(toIndex, 0, movedPlayed);
+
+    if (this.currentIndex === fromIndex) {
+      this.currentIndex = toIndex;
+    } else if (fromIndex < this.currentIndex && toIndex >= this.currentIndex) {
+      this.currentIndex--;
+    } else if (fromIndex > this.currentIndex && toIndex <= this.currentIndex) {
+      this.currentIndex++;
+    }
+
+    this.history = [];
+    this.upcoming = null;
+    return { moved: true, currentIndex: this.currentIndex };
+  }
+
   clear(): void {
     this.queue = [];
     this.currentIndex = -1;

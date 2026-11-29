@@ -9,6 +9,7 @@ import {
   VerdictCache,
 } from '../walk/clientWalk';
 import { InnerTubeClientName, PlaybackState } from '../types';
+import { fetchSponsorBlockSegments, findSponsorSkipTarget, type SponsorSegment } from '../innertube/audioFirst';
 import { QueueManager } from './queueManager';
 
 export interface DriverCoordinatorDeps {
@@ -28,6 +29,7 @@ export interface DriverCoordinatorDeps {
   getDuration: () => number;
   getPlaybackRate: () => number;
   getCrossfadeSeconds?: () => number;
+  getSponsorBlockEnabled?: () => boolean;
   onCrossfadeOut?: (durationSec: number) => void;
   play: (index?: number, startTime?: number) => Promise<void>;
   seek: (seconds: number) => Promise<void>;
@@ -40,6 +42,9 @@ export function attachDriverCoordinator(deps: DriverCoordinatorDeps): {
 } {
   let prefetchedTrackId: string | null = null;
   let crossfadedTrackId: string | null = null;
+  let sponsorTrackId: string | null = null;
+  let sponsorSegments: SponsorSegment[] = [];
+  const skippedSegments = new Set<string>();
   let errorRecoveryAttempts = 0;
   const MAX_RECOVERY_ATTEMPTS = 3;
 
@@ -73,6 +78,28 @@ export function attachDriverCoordinator(deps: DriverCoordinatorDeps): {
     ) {
       crossfadedTrackId = currentTrack.videoId;
       deps.onCrossfadeOut?.(Math.max(0.2, duration - time));
+    }
+
+    if (deps.getSponsorBlockEnabled?.() && currentTrack?.videoId) {
+      if (sponsorTrackId !== currentTrack.videoId) {
+        sponsorTrackId = currentTrack.videoId;
+        sponsorSegments = [];
+        skippedSegments.clear();
+        fetchSponsorBlockSegments(currentTrack.videoId)
+          .then((segs) => {
+            if (sponsorTrackId === currentTrack.videoId) sponsorSegments = segs;
+          })
+          .catch(() => {});
+      } else if (sponsorSegments.length > 0) {
+        const target = findSponsorSkipTarget(sponsorSegments, time);
+        if (target !== null) {
+          const seg = sponsorSegments.find((s) => Math.abs(s.end - target) < 0.01);
+          if (seg && !skippedSegments.has(seg.uuid)) {
+            skippedSegments.add(seg.uuid);
+            deps.seek(target).catch(() => {});
+          }
+        }
+      }
     }
   });
 

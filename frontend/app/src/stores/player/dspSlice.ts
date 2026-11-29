@@ -10,6 +10,7 @@ import type { StoreGet, StoreSet } from './types';
 const EQ_STORAGE_KEY = 'ganegan-dsp-eq';
 const LOUDNESS_STORAGE_KEY = 'ganegan-dsp-loudness';
 const CROSSFADE_STORAGE_KEY = 'ganegan-crossfade-sec';
+const SPONSORBLOCK_STORAGE_KEY = 'ganegan-sponsorblock';
 
 function readInitialDsp() {
   const defaults = {
@@ -18,6 +19,7 @@ function readInitialDsp() {
     eqBands: [...EQ_PRESETS.Flat],
     loudnessNormalization: true,
     crossfadeSeconds: 0,
+    sponsorBlockEnabled: false,
   };
   if (typeof window === 'undefined') return defaults;
   try {
@@ -35,6 +37,8 @@ function readInitialDsp() {
       const n = Number(cfRaw);
       if (Number.isFinite(n)) defaults.crossfadeSeconds = Math.max(0, Math.min(12, n));
     }
+    const sbRaw = localStorage.getItem(SPONSORBLOCK_STORAGE_KEY);
+    if (sbRaw !== null) defaults.sponsorBlockEnabled = sbRaw === 'true';
   } catch {
     // ignore storage errors
   }
@@ -58,6 +62,7 @@ export const createDspSlice = (set: StoreSet, get: StoreGet) => {
     eqBands: initial.eqBands,
     loudnessNormalization: initial.loudnessNormalization,
     crossfadeSeconds: initial.crossfadeSeconds,
+    sponsorBlockEnabled: initial.sponsorBlockEnabled,
 
     syncDspToEngine: (engine: PlayerEngine | null) => {
       if (!engine) return;
@@ -69,6 +74,7 @@ export const createDspSlice = (set: StoreSet, get: StoreGet) => {
         dsp.setLoudnessNormalization(state.loudnessNormalization);
       }
       engine.setCrossfadeSeconds?.(state.crossfadeSeconds);
+      engine.setSponsorBlockEnabled?.(state.sponsorBlockEnabled);
     },
 
     setEqEnabled: (enabled: boolean) => {
@@ -114,6 +120,16 @@ export const createDspSlice = (set: StoreSet, get: StoreGet) => {
         // ignore
       }
       get().engine?.setCrossfadeSeconds?.(clamped);
+    },
+
+    setSponsorBlockEnabled: (enabled: boolean) => {
+      set({ sponsorBlockEnabled: enabled });
+      try {
+        localStorage.setItem(SPONSORBLOCK_STORAGE_KEY, String(enabled));
+      } catch {
+        // ignore
+      }
+      get().engine?.setSponsorBlockEnabled?.(enabled);
     },
   };
 };
