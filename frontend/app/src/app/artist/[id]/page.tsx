@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState, useTransition } from 'react';
+import React, { useTransition } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import { Music2 } from 'lucide-react';
 import {
   Container,
@@ -19,7 +20,8 @@ import {
 import { usePlayerStore, toTrackData } from '@/stores/playerStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useTrackMenu } from '@/components/track-menu/useTrackMenu';
-import { type ArtistDetails, type Track } from '@mp/player-core';
+import { type Track } from '@mp/player-core';
+import { queryKeys } from '@/lib/queryKeys';
 import { ArtistHeader } from '../components/ArtistHeader';
 
 export default function ArtistPage() {
@@ -29,10 +31,6 @@ export default function ArtistPage() {
 
   const rawId = params?.id as string | undefined;
   const artistId = rawId ? decodeURIComponent(rawId) : '';
-
-  const [artist, setArtist] = useState<ArtistDetails | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   const {
     getArtist,
@@ -48,37 +46,19 @@ export default function ArtistPage() {
   const isLiked = useLibraryStore((s) => s.isLiked);
   const renderTrackMenu = useTrackMenu();
 
+  const { data: artist = null, isPending, error: queryError } = useQuery({
+    queryKey: queryKeys.artist(artistId),
+    queryFn: () => getArtist(artistId),
+    enabled: Boolean(artistId),
+  });
+  const isLoading = Boolean(artistId) && isPending && !artist;
+  const error = queryError instanceof Error ? queryError.message : queryError ? 'Failed to load artist details' : null;
+
   const isArtistActive = Boolean(
     artist && currentTrack && artist.topSongs.some((t) => (t.videoId || t.id) === (currentTrack.videoId || currentTrack.id))
   );
   const isPlaying = playbackState === 'playing';
   const isThisArtistPlaying = isArtistActive && isPlaying;
-
-  useEffect(() => {
-    if (!artistId) return;
-
-    let isMounted = true;
-    setIsLoading(true);
-    setError(null);
-
-    getArtist(artistId)
-      .then((data) => {
-        if (isMounted) {
-          setArtist(data);
-          setIsLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (isMounted) {
-          setError(err?.message || 'Failed to load artist details');
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [artistId, getArtist]);
 
   const handlePlayAll = (shuffle = false) => {
     if (!artist || artist.topSongs.length === 0) return;

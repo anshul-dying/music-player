@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import { type Playlist } from '../../stores/libraryStore';
 import { useYouTubeAuthStore } from '../../stores/youtubeAuthStore';
+import { useRoutePrefetch } from '../../hooks/useRoutePrefetch';
 
 export interface ShellSidebarProps {
   playlists: Playlist[];
@@ -40,6 +41,7 @@ export function ShellSidebar({
 }: ShellSidebarProps) {
   const syncedPlaylists = useYouTubeAuthStore((s) => s.syncedPlaylists);
   const isExtensionInstalled = useYouTubeAuthStore((s) => s.isExtensionInstalled);
+  const prefetchRoute = useRoutePrefetch();
   const allPlaylists: Playlist[] = [
     ...playlists,
     ...syncedPlaylists
@@ -68,18 +70,24 @@ export function ShellSidebar({
             icon={<Home className="h-4 w-4" />}
             label="Home"
             active={pathname === '/'}
+            onMouseEnter={() => prefetchRoute('/')}
+            onFocus={() => prefetchRoute('/')}
             onClick={() => onNavigate('/')}
           />
           <SidebarNavItem
             icon={<Compass className="h-4 w-4" />}
             label="Explore"
             active={pathname === '/explore'}
+            onMouseEnter={() => prefetchRoute('/explore')}
+            onFocus={() => prefetchRoute('/explore')}
             onClick={() => onNavigate('/explore')}
           />
           <SidebarNavItem
             icon={<Library className="h-4 w-4" />}
             label="Library"
             active={pathname === '/library'}
+            onMouseEnter={() => prefetchRoute('/library')}
+            onFocus={() => prefetchRoute('/library')}
             onClick={() => onNavigate('/library')}
           />
         </SidebarNav>
@@ -100,6 +108,8 @@ export function ShellSidebar({
             icon={<Heart className="h-4 w-4 text-emerald-400" />}
             label="Liked music"
             active={pathname === '/playlist/liked'}
+            onMouseEnter={() => prefetchRoute('/playlist/liked')}
+            onFocus={() => prefetchRoute('/playlist/liked')}
             onClick={() => onNavigate('/playlist/liked')}
           />
 
@@ -122,6 +132,8 @@ export function ShellSidebar({
                 ) : undefined
               }
               active={pathname === `/playlist/${pl.id}`}
+              onMouseEnter={() => prefetchRoute(`/playlist/${pl.id}`)}
+              onFocus={() => prefetchRoute(`/playlist/${pl.id}`)}
               onClick={() => onNavigate(`/playlist/${pl.id}`)}
             />
           ))}

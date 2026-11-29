@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState, useTransition } from 'react';
+import React, { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import {
   Container,
   Box,
@@ -19,15 +20,15 @@ import { usePlayerStore, toTrackData } from '@/stores/playerStore';
 import { useYouTubeAuthStore } from '@/stores/youtubeAuthStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useTrackMenu } from '@/components/track-menu/useTrackMenu';
-import { type HomeFeedData, type Track } from '@mp/player-core';
+import { queryKeys } from '@/lib/queryKeys';
+import { type Track } from '@mp/player-core';
 
 export default function ExplorePage() {
   const router = useRouter();
   const [, startTransition] = useTransition();
 
-  const [feed, setFeed] = useState<HomeFeedData | null>(null);
   const [activeChipId, setActiveChipId] = useState<string>('all');
-  const [isLoading, setIsLoading] = useState(true);
+  const [activeChipParams, setActiveChipParams] = useState<string | null>(null);
 
   const {
     getHomeFeed,
@@ -45,41 +46,16 @@ export default function ExplorePage() {
   const renderTrackMenu = useTrackMenu();
   const isPlaying = playbackState === 'playing';
 
-  useEffect(() => {
-    let isMounted = true;
-    setIsLoading(true);
+  const { data: feed = null, isPending } = useQuery({
+    queryKey: queryKeys.exploreFeed(activeChipParams, isYouTubeAuthenticated, networkAdapterType),
+    queryFn: () => (activeChipParams ? getHomeFeed(activeChipParams) : getExploreFeed()),
+  });
+  const isLoading = isPending && !feed;
 
-    getExploreFeed()
-      .then((data) => {
-        if (isMounted) {
-          setFeed(data);
-          setIsLoading(false);
-        }
-      })
-      .catch((err) => {
-        console.error('Failed to load explore feed:', err);
-        if (isMounted) setIsLoading(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [getExploreFeed, isYouTubeAuthenticated, networkAdapterType]);
-
-  const handleChipSelect = async (chipId: string) => {
+  const handleChipSelect = (chipId: string) => {
     setActiveChipId(chipId);
     const chip = feed?.chips.find((c) => c.id === chipId);
-    if (!chip) return;
-
-    setIsLoading(true);
-    try {
-      const updatedFeed = await getHomeFeed(chip.params);
-      setFeed(updatedFeed);
-    } catch (err) {
-      console.error('Failed to filter explore feed:', err);
-    } finally {
-      setIsLoading(false);
-    }
+    setActiveChipParams(chip?.params ?? null);
   };
 
   const handleTrackSelect = (track: Track, index: number) => {

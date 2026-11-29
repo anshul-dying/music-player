@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState, useTransition } from 'react';
+import React, { useTransition } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Heart, ListMusic, Clock } from 'lucide-react';
 import {
   Container,
@@ -20,22 +21,16 @@ import { useTrackMenu } from '@/components/track-menu/useTrackMenu';
 import { isLibraryPlaylistId } from '@/components/track-menu/isLibraryPlaylistId';
 import { PlaylistHeader } from '../components/PlaylistHeader';
 import { loadPlaylistData } from '../utils/loadPlaylistData';
+import { queryKeys } from '@/lib/queryKeys';
 
 export default function PlaylistPage() {
   const params = useParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [, startTransition] = useTransition();
 
   const rawId = params?.id as string | undefined;
   const playlistId = rawId ? decodeURIComponent(rawId) : '';
-
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState<string | undefined>();
-  const [author, setAuthor] = useState<string | undefined>();
-  const [coverUrl, setCoverUrl] = useState<string | undefined>();
-  const [tracks, setTracks] = useState<Track[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   const {
     getPlaylist,
@@ -50,12 +45,34 @@ export default function PlaylistPage() {
 
   const { fetchLibrary, fetchPlaylistTracks, isLiked } = useLibraryStore();
 
+  const { data: playlistData, isPending, error: queryError } = useQuery({
+    queryKey: queryKeys.playlist(playlistId),
+    queryFn: () => loadPlaylistData(playlistId, getPlaylist, fetchLibrary, fetchPlaylistTracks),
+    enabled: Boolean(playlistId),
+  });
+
+  const title = playlistData?.title ?? '';
+  const description = playlistData?.description;
+  const author = playlistData?.author;
+  const coverUrl = playlistData?.coverUrl;
+  const tracks: Track[] = playlistData?.tracks ?? [];
+  const isLoading = Boolean(playlistId) && isPending && !playlistData;
+  const error = queryError instanceof Error ? queryError.message : queryError ? 'Failed to load playlist' : null;
+
   const renderTrackMenu = useTrackMenu({
     playlistId: isLibraryPlaylistId(playlistId) ? playlistId : undefined,
-    onRemovedFromPlaylist: (removed) =>
-      setTracks((prev) =>
-        prev.filter((t) => (t.videoId || t.id) !== (removed.videoId || removed.id))
-      ),
+    onRemovedFromPlaylist: (removed) => {
+      queryClient.setQueryData(queryKeys.playlist(playlistId), (prev: typeof playlistData) =>
+        prev
+          ? {
+              ...prev,
+              tracks: prev.tracks.filter(
+                (t) => (t.videoId || t.id) !== (removed.videoId || removed.id)
+              ),
+            }
+          : prev
+      );
+    },
   });
 
   const isPlaylistActive = Boolean(
@@ -63,36 +80,6 @@ export default function PlaylistPage() {
   );
   const isPlaying = playbackState === 'playing';
   const isThisPlaylistPlaying = isPlaylistActive && isPlaying;
-
-  useEffect(() => {
-    if (!playlistId) return;
-
-    let isMounted = true;
-    setIsLoading(true);
-    setError(null);
-
-    loadPlaylistData(playlistId, getPlaylist, fetchLibrary, fetchPlaylistTracks)
-      .then((data) => {
-        if (isMounted) {
-          setTitle(data.title);
-          setDescription(data.description);
-          setAuthor(data.author);
-          setCoverUrl(data.coverUrl);
-          setTracks(data.tracks);
-          setIsLoading(false);
-        }
-      })
-      .catch((err: any) => {
-        if (isMounted) {
-          setError(err?.message || 'Failed to load playlist');
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [playlistId, getPlaylist, fetchLibrary, fetchPlaylistTracks]);
 
   const handlePlayAll = (shuffle = false) => {
     if (tracks.length === 0) return;

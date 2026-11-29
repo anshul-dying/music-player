@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import {
   AmbientAura,
   Flex,
@@ -21,6 +22,7 @@ import { type MediaShelfData, generateSyntheticShelves } from '@mp/player-core';
 import { HomeQuickPicks } from '../components/home/HomeQuickPicks';
 import { HomeShelves } from '../components/home/HomeShelves';
 import { HomeSyncBanner } from '../components/home/HomeSyncBanner';
+import { queryKeys } from '../lib/queryKeys';
 
 export default function HomePage() {
   const {
@@ -47,68 +49,40 @@ export default function HomePage() {
 
   const [moodChips, setMoodChips] = useState<MoodChipData[]>([]);
   const [activeMoodChipId, setActiveMoodChipId] = useState<string | null>(null);
-  const [quickPicks, setQuickPicks] = useState<Track[]>([]);
-  const [shelves, setShelves] = useState<MediaShelfData[]>([]);
-  const [isLoadingFeed, setIsLoadingFeed] = useState(true);
 
-  // Load real YouTube Music live feed
-  useEffect(() => {
-    let isMounted = true;
-    setIsLoadingFeed(true);
-
-    getHomeFeed(undefined, { history: userTracks, likedTracks, enableSynthetic: true })
-      .then((feed) => {
-        if (!isMounted) return;
-        if (feed.chips && feed.chips.length > 0) {
-          setMoodChips(feed.chips);
-        }
-        setQuickPicks(feed.quickPicks || []);
-        setShelves(feed.shelves || []);
-      })
-      .catch((err) => {
-        console.error('Failed to load YouTube Music home feed:', err);
-      })
-      .finally(() => {
-        if (isMounted) setIsLoadingFeed(false);
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [getHomeFeed, isYouTubeAuthenticated, networkAdapterType]);
-
-  // Reactively enrich shelves if new tracks are played or liked
-  useEffect(() => {
-    if (shelves.length > 0 && userTracks.length > 0) {
-      setShelves((prev) =>
-        generateSyntheticShelves(prev, {
-          history: userTracks,
-          likedTracks,
-          fallbackSeedTracks: quickPicks,
-          enableSynthetic: true,
-        })
-      );
-    }
-  }, [userTracks, likedTracks]);
-
-  const handleSelectMoodChip = async (chipId: string) => {
-    const nextActive = activeMoodChipId === chipId ? null : chipId;
-    setActiveMoodChipId(nextActive);
-    setIsLoadingFeed(true);
-
-    try {
-      const feed = await getHomeFeed(nextActive || undefined, {
+  const { data: feed, isPending, isFetching } = useQuery({
+    queryKey: queryKeys.homeFeed(activeMoodChipId, isYouTubeAuthenticated, networkAdapterType),
+    queryFn: () =>
+      getHomeFeed(activeMoodChipId || undefined, {
         history: userTracks,
         likedTracks,
         enableSynthetic: true,
-      });
-      setQuickPicks(feed.quickPicks || []);
-      setShelves(feed.shelves || []);
-    } catch (err) {
-      console.error('Failed to load mood feed:', err);
-    } finally {
-      setIsLoadingFeed(false);
+      }),
+  });
+
+  useEffect(() => {
+    if (feed?.chips && feed.chips.length > 0) {
+      setMoodChips(feed.chips);
     }
+  }, [feed?.chips]);
+
+  const quickPicks = useMemo(() => feed?.quickPicks || [], [feed?.quickPicks]);
+  const shelves = useMemo(() => {
+    const base = feed?.shelves || [];
+    if (base.length > 0 && userTracks.length > 0) {
+      return generateSyntheticShelves(base, {
+        history: userTracks,
+        likedTracks,
+        fallbackSeedTracks: quickPicks,
+        enableSynthetic: true,
+      });
+    }
+    return base;
+  }, [feed?.shelves, userTracks, likedTracks, quickPicks]);
+  const isLoadingFeed = isPending || (isFetching && !feed);
+
+  const handleSelectMoodChip = (chipId: string) => {
+    setActiveMoodChipId((prev) => (prev === chipId ? null : chipId));
   };
 
   const handlePlayTrackWithRadio = async (track: Track) => {
