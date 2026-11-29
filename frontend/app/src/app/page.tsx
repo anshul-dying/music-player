@@ -20,6 +20,7 @@ import { getGuestLikes } from '../stores/library/guestStorage';
 import { type MediaShelfData, generateSyntheticShelves } from '@mp/player-core';
 import { HomeQuickPicks } from '../components/home/HomeQuickPicks';
 import { HomeShelves } from '../components/home/HomeShelves';
+import { HomeSyncBanner } from '../components/home/HomeSyncBanner';
 
 export default function HomePage() {
   const {
@@ -158,6 +159,9 @@ export default function HomePage() {
             />
           </Box>
         )}
+
+        {/* Onboarding Sync Banner for YouTube & Spotify */}
+        <HomeSyncBanner />
 
         {/* Loading Skeletons */}
         {isLoadingFeed && quickPicks.length === 0 && shelves.length === 0 && (

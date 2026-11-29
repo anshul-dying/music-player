@@ -24,6 +24,7 @@ export default function ProfilePage() {
   const user = useAuthStore((s) => s.user);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const authLoading = useAuthStore((s) => s.isLoading);
+  const logout = useAuthStore((s) => s.logout);
   const ytAccount = useYouTubeAuthStore((s) => s.youtubeAccount);
 
   const [range, setRange] = useState<ProfileStatsRange>('30d');
@@ -31,6 +32,17 @@ export default function ProfilePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [shareOpen, setShareOpen] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true);
+    try {
+      await logout();
+      router.push('/');
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
 
   useEffect(() => {
     if (authLoading) return;
@@ -98,6 +110,8 @@ export default function ProfilePage() {
           onRangeChange={setRange}
           stats={stats}
           onOpenShare={() => setShareOpen(true)}
+          onSignOut={handleSignOut}
+          isSigningOut={isSigningOut}
         />
 
         {error && (

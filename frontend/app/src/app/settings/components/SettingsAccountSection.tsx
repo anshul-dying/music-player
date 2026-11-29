@@ -13,7 +13,7 @@ import {
   Separator,
   useToast,
 } from '@mp/dying';
-import { Youtube, Disc3, Trash2, Download, Shield } from 'lucide-react';
+import { Youtube, Disc3, Trash2, Download, Shield, LogOut } from 'lucide-react';
 import { useAuthStore } from '@/stores/authStore';
 import { useYouTubeAuthStore } from '@/stores/youtubeAuthStore';
 import { useSpotifyImportStore } from '@/stores/spotifyImportStore';
@@ -21,7 +21,7 @@ import { ConnectYouTubeModal } from '@/components/ConnectYouTubeModal';
 import { DeleteAccountDialog } from '@/components/account/DeleteAccountDialog';
 
 export function SettingsAccountSection() {
-  const { user, isAuthenticated } = useAuthStore();
+  const { user, isAuthenticated, logout } = useAuthStore();
   const { isExtensionInstalled, isYouTubeAuthenticated, youtubeAccount } = useYouTubeAuthStore();
   const spotifyModalOpen = useSpotifyImportStore((s) => s.setModalOpen);
   const { toast } = useToast();
@@ -29,6 +29,19 @@ export function SettingsAccountSection() {
   const [ytModalOpen, setYtModalOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true);
+    try {
+      await logout();
+      toast({ title: 'Signed out', description: 'You have been signed out of your account.', variant: 'success' });
+    } catch {
+      toast({ title: 'Sign out failed', variant: 'error' });
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
 
   const handleClearCache = () => {
     try {
@@ -128,9 +141,12 @@ export function SettingsAccountSection() {
                     <Text size="sm" weight="semibold">Your Data ({user.email})</Text>
                     <Text size="xs" color="secondary">Download a JSON copy of your library or permanently delete your account.</Text>
                   </Stack>
-                  <Flex align="center" gap="2">
+                  <Flex align="center" gap="2" className="flex-wrap">
                     <Button variant="outline" size="xs" isLoading={isExporting} leftIcon={<Download size={12} />} onClick={handleExport}>
                       Export JSON
+                    </Button>
+                    <Button variant="secondary" size="xs" isLoading={isSigningOut} leftIcon={<LogOut size={12} />} onClick={handleSignOut}>
+                      Sign Out
                     </Button>
                     <Button variant="danger" size="xs" leftIcon={<Trash2 size={12} />} onClick={() => setDeleteOpen(true)}>
                       Delete Account

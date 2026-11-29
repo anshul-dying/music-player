@@ -16,7 +16,7 @@ import {
   Text,
 } from '@mp/dying';
 import type { ProfileStatsRange, ProfileStatsResponse } from '@mp/api-contract';
-import { Disc3, Flame, Headphones, Share2, Users } from 'lucide-react';
+import { Disc3, Flame, Headphones, LogOut, Share2, Users } from 'lucide-react';
 
 export interface ProfileHeaderProps {
   displayName: string;
@@ -26,6 +26,8 @@ export interface ProfileHeaderProps {
   onRangeChange: (range: ProfileStatsRange) => void;
   stats: ProfileStatsResponse | null;
   onOpenShare: () => void;
+  onSignOut?: () => void;
+  isSigningOut?: boolean;
 }
 
 const RANGE_OPTIONS: { value: ProfileStatsRange; label: string }[] = [
@@ -56,6 +58,8 @@ export function ProfileHeader({
   onRangeChange,
   stats,
   onOpenShare,
+  onSignOut,
+  isSigningOut = false,
 }: ProfileHeaderProps) {
   const memberSince = formatMemberSince(stats?.memberSince ?? null);
   const hasTopArtist = Boolean(stats?.topArtists?.[0]);
@@ -125,15 +129,28 @@ export function ProfileHeader({
               onValueChange={(val) => onRangeChange(val)}
               size="sm"
             />
-            <Button
-              variant="secondary"
-              size="sm"
-              leftIcon={<Share2 className="h-4 w-4" />}
-              onClick={onOpenShare}
-              disabled={!stats}
-            >
-              Share Listening Card
-            </Button>
+            <Flex gap="2" wrap="wrap">
+              <Button
+                variant="secondary"
+                size="sm"
+                leftIcon={<Share2 className="h-4 w-4" />}
+                onClick={onOpenShare}
+                disabled={!stats}
+              >
+                Share Listening Card
+              </Button>
+              {onSignOut && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  leftIcon={<LogOut className="h-4 w-4" />}
+                  onClick={onSignOut}
+                  isLoading={isSigningOut}
+                >
+                  Sign Out
+                </Button>
+              )}
+            </Flex>
           </Flex>
         </Flex>
       </Box>

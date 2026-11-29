@@ -13,7 +13,7 @@ import {
   Tooltip,
   ThemeSwitcher,
 } from '@mp/dying';
-import { Search, Cast, LogIn, X } from 'lucide-react';
+import { Search, Cast, LogIn, X, Github } from 'lucide-react';
 import { type UserProfile } from '../../stores/authStore';
 import { useYouTubeAuthStore } from '../../stores/youtubeAuthStore';
 
@@ -89,7 +89,7 @@ export function ShellHeader({
         />
       </Box>
 
-      {/* Right Action Icons: Cast, Theme, User Avatar */}
+      {/* Right Action Icons: Cast, GitHub, Theme, User Avatar */}
       <Flex gap="2" align="center" className="shrink-0">
         <Tooltip content="Cast / AirPlay">
           <IconButton
@@ -99,6 +99,23 @@ export function ShellHeader({
             shape="circle"
             icon={<Cast size={18} />}
             onClick={() => alert('AirPlay / Cast device selector')}
+          />
+        </Tooltip>
+
+        <Tooltip content="GitHub">
+          <IconButton
+            aria-label="GitHub repository"
+            variant="ghost"
+            size="md"
+            shape="circle"
+            icon={<Github size={18} />}
+            onClick={() =>
+              window.open(
+                'https://github.com/anshul-dying/music-player',
+                '_blank',
+                'noopener,noreferrer'
+              )
+            }
           />
         </Tooltip>
 
