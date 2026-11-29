@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useEffect, useState, useTransition } from 'react';
+import React, { useTransition } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import { Play, Pause, Shuffle, Share2, Disc3, Clock } from 'lucide-react';
 import {
   Container,
@@ -19,7 +20,8 @@ import {
 import { usePlayerStore, toTrackData } from '@/stores/playerStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useTrackMenu } from '@/components/track-menu/useTrackMenu';
-import { type AlbumDetails, type Track } from '@mp/player-core';
+import { queryKeys } from '@/lib/queryKeys';
+import { type Track } from '@mp/player-core';
 
 export default function AlbumPage() {
   const params = useParams();
@@ -28,10 +30,6 @@ export default function AlbumPage() {
 
   const rawId = params?.id as string | undefined;
   const albumId = rawId ? decodeURIComponent(rawId) : '';
-
-  const [album, setAlbum] = useState<AlbumDetails | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
 
   const {
     getAlbum,
@@ -47,37 +45,19 @@ export default function AlbumPage() {
   const isLiked = useLibraryStore((s) => s.isLiked);
   const renderTrackMenu = useTrackMenu();
 
+  const { data: album = null, isPending, error: queryError } = useQuery({
+    queryKey: queryKeys.album(albumId),
+    queryFn: () => getAlbum(albumId),
+    enabled: Boolean(albumId),
+  });
+  const isLoading = Boolean(albumId) && isPending && !album;
+  const error = queryError instanceof Error ? queryError.message : queryError ? 'Failed to load album' : null;
+
   const isAlbumActive = Boolean(
     album && currentTrack && album.tracks.some((t) => (t.videoId || t.id) === (currentTrack.videoId || currentTrack.id))
   );
   const isPlaying = playbackState === 'playing';
   const isThisAlbumPlaying = isAlbumActive && isPlaying;
-
-  useEffect(() => {
-    if (!albumId) return;
-
-    let isMounted = true;
-    setIsLoading(true);
-    setError(null);
-
-    getAlbum(albumId)
-      .then((data) => {
-        if (isMounted) {
-          setAlbum(data);
-          setIsLoading(false);
-        }
-      })
-      .catch((err) => {
-        if (isMounted) {
-          setError(err?.message || 'Failed to load album');
-          setIsLoading(false);
-        }
-      });
-
-    return () => {
-      isMounted = false;
-    };
-  }, [albumId, getAlbum]);
 
   const handlePlayAlbum = (shuffle = false) => {
     if (!album || album.tracks.length === 0) return;

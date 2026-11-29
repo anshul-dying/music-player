@@ -77,6 +77,7 @@ export const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
     ref
   ) => {
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const hasOverlay = Boolean(overlay);
 
     return (
       <div
@@ -89,7 +90,11 @@ export const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
       >
         {/* Desktop Fixed Left Navigation Sidebar Rail */}
         {sidebar && (
-          <aside className="relative shrink-0 z-20 h-screen hidden lg:flex">
+          <aside
+            aria-hidden={hasOverlay || undefined}
+            inert={hasOverlay || undefined}
+            className="relative shrink-0 z-20 h-screen hidden lg:flex"
+          >
             {sidebar}
           </aside>
         )}
@@ -140,7 +145,11 @@ export const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
         )}
 
         {/* Scrollable Main Content Stage */}
-        <div className="relative flex flex-1 flex-col h-screen min-w-0 overflow-hidden">
+        <div
+          aria-hidden={hasOverlay || undefined}
+          inert={hasOverlay || undefined}
+          className="relative flex flex-1 flex-col h-screen min-w-0 overflow-hidden"
+        >
           {/* Mobile Top Header (lg:hidden) */}
           {!isFullBleed && (
             <header className="lg:hidden flex items-center justify-between h-14 px-4 border-b border-border-subtle bg-sidebar shrink-0 z-30 select-none">
@@ -208,7 +217,7 @@ export const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
         {playerDock && (
           <div
             className={cn(
-              "z-40 flex",
+              hasOverlay && playerDockVariant === "docked" ? "z-[55] flex" : "z-40 flex",
               playerDockVariant === "docked"
                 ? "fixed bottom-0 inset-x-0 w-full"
                 : bottomNav
@@ -221,11 +230,19 @@ export const AppShell = React.forwardRef<HTMLDivElement, AppShellProps>(
         )}
 
         {/* Mobile Bottom Navigation Slot */}
-        {bottomNav && <div className="md:hidden">{bottomNav}</div>}
+        {bottomNav && (
+          <div
+            aria-hidden={hasOverlay || undefined}
+            inert={hasOverlay || undefined}
+            className="md:hidden"
+          >
+            {bottomNav}
+          </div>
+        )}
 
         {/* Full Immersion Overlay Slot (e.g. Synced Lyrics / Modals) */}
         {overlay && (
-          <div className="fixed inset-0 z-50 overflow-hidden">
+          <div className="fixed inset-0 z-50 overflow-hidden bg-canvas">
             {overlay}
           </div>
         )}

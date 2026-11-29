@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, Suspense, useTransition } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
+import { useQuery } from '@tanstack/react-query';
 import {
   Box,
   Button,
@@ -19,6 +20,7 @@ import { usePlayerStore, type Track } from '../../stores/playerStore';
 import { useLibraryStore } from '../../stores/libraryStore';
 import { useTrackMenu } from '../../components/track-menu/useTrackMenu';
 import { SearchShelfSection } from '../../components/search/SearchShelfSection';
+import { queryKeys } from '../../lib/queryKeys';
 
 type SearchCategory = 'all' | 'songs' | 'artists' | 'albums' | 'playlists';
 
@@ -49,42 +51,19 @@ function SearchContent() {
   const { isLiked, toggleLike } = useLibraryStore();
   const renderTrackMenu = useTrackMenu();
 
-  const [categorized, setCategorized] = useState<CategorizedSearchResults>(EMPTY_RESULTS);
   const [activeCategory, setActiveCategory] = useState<SearchCategory>(isFullMode ? 'all' : 'songs');
-  const [isSearching, setIsSearching] = useState(false);
 
   useEffect(() => {
     setActiveCategory(isFullMode ? 'all' : 'songs');
   }, [isFullMode, query]);
 
-  useEffect(() => {
-    if (!query.trim()) {
-      setCategorized(EMPTY_RESULTS);
-      return;
-    }
-
-    let isCurrent = true;
-    setIsSearching(true);
-
-    searchCategorized(query.trim())
-      .then((res) => {
-        if (isCurrent) {
-          setCategorized(res || EMPTY_RESULTS);
-        }
-      })
-      .catch((err) => {
-        console.error('Search error:', err);
-      })
-      .finally(() => {
-        if (isCurrent) {
-          setIsSearching(false);
-        }
-      });
-
-    return () => {
-      isCurrent = false;
-    };
-  }, [query, searchCategorized]);
+  const trimmedQuery = query.trim();
+  const { data: categorized = EMPTY_RESULTS, isPending } = useQuery({
+    queryKey: queryKeys.search(trimmedQuery),
+    queryFn: async () => (await searchCategorized(trimmedQuery)) || EMPTY_RESULTS,
+    enabled: Boolean(trimmedQuery),
+  });
+  const isSearching = Boolean(trimmedQuery) && isPending;
 
   const results = categorized.songs;
 

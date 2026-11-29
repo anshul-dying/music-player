@@ -5,7 +5,6 @@ import { usePathname, useRouter } from 'next/navigation';
 import {
   AppShell,
   FloatingPlayerPill,
-  FullPlayerView,
   useToast,
   type TrackData,
 } from '@mp/dying';
@@ -21,6 +20,7 @@ import { ShellModals } from './ShellModals';
 import { ShellBottomNav } from './ShellBottomNav';
 import { ShellCommandPalette } from './ShellCommandPalette';
 import { ShellDynamicAccentSync } from './ShellDynamicAccentSync';
+import { FullPlayerOverlay } from './FullPlayerOverlay';
 import { handleRelatedSelection, handleSaveQueueAsPlaylist } from './fullPlayerHandlers';
 
 export interface PersistentAppShellProps {
@@ -157,36 +157,28 @@ export function PersistentAppShell({ children }: PersistentAppShellProps) {
       <ShellDynamicAccentSync />
       <AppShell
         sidebar={
-          isFullPlayerOpen ? null : (
-            <ShellSidebar
-              playlists={playlists}
-              pathname={pathname}
-              onNavigate={(path) => router.push(path)}
-              onCreatePlaylist={() => setIsCreatePlaylistOpen(true)}
-            />
-          )
+          <ShellSidebar
+            playlists={playlists}
+            pathname={pathname}
+            onNavigate={(path) => router.push(path)}
+            onCreatePlaylist={() => setIsCreatePlaylistOpen(true)}
+          />
         }
-        bottomNav={
-          isFullPlayerOpen ? null : (
-            <ShellBottomNav pathname={pathname} onNavigate={(path) => router.push(path)} />
-          )
-        }
+        bottomNav={<ShellBottomNav pathname={pathname} onNavigate={(path) => router.push(path)} />}
         header={
-          isFullPlayerOpen ? null : (
-            <ShellHeader
-              searchQuery={searchQuery}
-              onSearchChange={handleSearchChange}
-              onClearSearch={handleClearSearch}
-              onSubmitSearch={handleSearchSubmit}
-              hasMounted={hasMounted}
-              isAuthenticated={isAuthenticated}
-              user={user}
-              onOpenAccountModal={() => setIsAccountModalOpen(true)}
-            />
-          )
+          <ShellHeader
+            searchQuery={searchQuery}
+            onSearchChange={handleSearchChange}
+            onClearSearch={handleClearSearch}
+            onSubmitSearch={handleSearchSubmit}
+            hasMounted={hasMounted}
+            isAuthenticated={isAuthenticated}
+            user={user}
+            onOpenAccountModal={() => setIsAccountModalOpen(true)}
+          />
         }
-        playerDockVariant={isFullPlayerOpen ? "docked" : "floating"}
-        isFullBleed={isFullPlayerOpen}
+        playerDockVariant={isFullPlayerOpen ? 'docked' : 'floating'}
+        isFullBleed={false}
         playerDock={
           currentTrack ? (
             <FloatingPlayerPill
@@ -227,56 +219,57 @@ export function PersistentAppShell({ children }: PersistentAppShellProps) {
             />
           ) : null
         }
-        overlay={null}
+        overlay={
+          isFullPlayerOpen ? (
+            <FullPlayerOverlay
+              open={isFullPlayerOpen}
+              track={currentTrack ? getTrackDataWithLiked(currentTrack) : null}
+              isPlaying={isCurrentlyPlaying}
+              currentTime={currentTime}
+              duration={duration}
+              onPlayPause={togglePlay}
+              onSeek={seek}
+              onClose={() => setIsFullPlayerOpen(false)}
+              activeTab={fullPlayerTab}
+              onTabChange={setFullPlayerTab}
+              queue={queue.map(getTrackDataWithLiked)}
+              currentIndex={currentIndex}
+              isShuffle={isShuffle}
+              infiniteRadio={infiniteRadio}
+              onToggleInfiniteRadio={toggleInfiniteRadio}
+              activeQueueFilter={queueFilter}
+              onQueueFilterChange={setQueueFilter}
+              onSaveQueue={handleSaveQueue}
+              lyrics={lyrics || undefined}
+              isLyricsLoading={isLyricsLoading}
+              related={related.map((item) => ({ ...item, thumbnailUrl: item.thumbnail }))}
+              onSelectRelated={(item) =>
+                handleRelatedSelection(item, playTrack, (route) => {
+                  setIsFullPlayerOpen(false);
+                  startTransition(() => router.push(route));
+                })
+              }
+              onLikeToggle={handleToggleCurrentLike}
+              onSelectTrack={(t) => {
+                const idx = queue.findIndex((x) => (x.id || x.videoId) === t.id);
+                if (idx !== -1) {
+                  play(idx);
+                } else {
+                  const matched = queue.find((x) => (x.id || x.videoId) === t.id);
+                  if (matched) playTrack(matched);
+                }
+              }}
+              onRemoveFromQueue={(trackId) => {
+                const idx = queue.findIndex((x) => (x.id || x.videoId) === trackId);
+                if (idx !== -1) {
+                  removeFromQueue(idx);
+                }
+              }}
+            />
+          ) : null
+        }
       >
-        {isFullPlayerOpen ? (
-          <FullPlayerView
-            track={currentTrack ? getTrackDataWithLiked(currentTrack) : null}
-            isPlaying={isCurrentlyPlaying}
-            currentTime={currentTime}
-            duration={duration}
-            onPlayPause={togglePlay}
-            onSeek={seek}
-            onClose={() => setIsFullPlayerOpen(false)}
-            activeTab={fullPlayerTab}
-            onTabChange={setFullPlayerTab}
-            queue={queue.map(getTrackDataWithLiked)}
-            currentIndex={currentIndex}
-            isShuffle={isShuffle}
-            infiniteRadio={infiniteRadio}
-            onToggleInfiniteRadio={toggleInfiniteRadio}
-            activeQueueFilter={queueFilter}
-            onQueueFilterChange={setQueueFilter}
-            onSaveQueue={handleSaveQueue}
-            lyrics={lyrics || undefined}
-            isLyricsLoading={isLyricsLoading}
-            related={related.map((item) => ({ ...item, thumbnailUrl: item.thumbnail }))}
-            onSelectRelated={(item) =>
-              handleRelatedSelection(item, playTrack, (route) => {
-                setIsFullPlayerOpen(false);
-                startTransition(() => router.push(route));
-              })
-            }
-            onLikeToggle={handleToggleCurrentLike}
-            onSelectTrack={(t) => {
-              const idx = queue.findIndex((x) => (x.id || x.videoId) === t.id);
-              if (idx !== -1) {
-                play(idx);
-              } else {
-                const matched = queue.find((x) => (x.id || x.videoId) === t.id);
-                if (matched) playTrack(matched);
-              }
-            }}
-            onRemoveFromQueue={(trackId) => {
-              const idx = queue.findIndex((x) => (x.id || x.videoId) === trackId);
-              if (idx !== -1) {
-                removeFromQueue(idx);
-              }
-            }}
-          />
-        ) : (
-          children
-        )}
+        {children}
       </AppShell>
 
       <ShellCommandPalette

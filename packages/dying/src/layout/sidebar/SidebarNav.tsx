@@ -39,6 +39,8 @@ export interface SidebarNavItemProps {
   active?: boolean;
   badge?: React.ReactNode;
   onClick?: () => void;
+  onMouseEnter?: React.MouseEventHandler<HTMLElement>;
+  onFocus?: React.FocusEventHandler<HTMLElement>;
   href?: string;
   className?: string;
   disabled?: boolean;
@@ -50,6 +52,8 @@ export const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
   active = false,
   badge,
   onClick,
+  onMouseEnter,
+  onFocus,
   href,
   className,
   disabled = false,
@@ -94,7 +98,7 @@ export const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
 
   if (href && !disabled) {
     return (
-      <a href={href} onClick={onClick} className={baseClasses}>
+      <a href={href} onClick={onClick} onMouseEnter={onMouseEnter} onFocus={onFocus} className={baseClasses}>
         {content}
       </a>
     );
@@ -104,6 +108,8 @@ export const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
     <button
       type="button"
       onClick={onClick}
+      onMouseEnter={onMouseEnter}
+      onFocus={onFocus}
       disabled={disabled}
       className={baseClasses}
     >
