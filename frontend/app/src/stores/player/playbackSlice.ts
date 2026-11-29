@@ -76,6 +76,7 @@ export const createPlaybackSlice = (set: StoreSet, get: StoreGet) => ({
     if (typeof (engine as any).setPlaybackRate === 'function') {
       (engine as any).setPlaybackRate(get().playbackRate);
     }
+    get().syncDspToEngine(engine);
 
     set({
       engine,

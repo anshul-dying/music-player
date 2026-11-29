@@ -10,6 +10,7 @@ export interface PreparedStream {
   client: InnerTubeClientName;
   verdicts: ClientVerdict[];
   updatedDuration?: number;
+  loudnessDb?: number;
   sabrConfig?: any;
 }
 
@@ -55,6 +56,10 @@ export async function prepareTrackStream(
 
   const details = (walkResult.playerResponse as any)?.videoDetails;
   const { newDuration } = enrichTrackMetadata(currentTrack, details);
+  const rawLoudness = (walkResult.playerResponse as any)?.playerConfig?.audioConfig?.loudnessDb;
+  if (typeof rawLoudness === 'number' && Number.isFinite(rawLoudness)) {
+    currentTrack.loudnessDb = rawLoudness;
+  }
 
   const serverAbrStreamingUrl =
     walkResult.serverAbrStreamingUrl ||
@@ -96,6 +101,7 @@ export async function prepareTrackStream(
     client: walkResult.client,
     verdicts: walkResult.verdicts,
     updatedDuration: newDuration,
+    loudnessDb: currentTrack.loudnessDb,
     sabrConfig,
   };
 }

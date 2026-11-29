@@ -234,6 +234,8 @@ export class ShakaMseAudioDriver implements AudioDriver {
 
   getState(): AudioPlaybackState { return this.state; }
 
+  getMediaElement(): HTMLMediaElement | null { return this.mediaElement; }
+
   hasLoadedStream(): boolean {
     return Boolean(this.mediaElement && this.player && this.state !== 'idle' && this.state !== 'error');
   }

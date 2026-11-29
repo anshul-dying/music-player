@@ -5,7 +5,7 @@ import {
 import { NetworkAdapter, NativeHttpAdapter } from '../adapters/network';
 import { InnerTubeClient, type SyntheticShelfOptions } from '../innertube/client';
 import { invalidateStreamCache, prefetchAudioWarmup, VerdictCache } from '../walk/clientWalk';
-import { AudioDriver, ShakaMseAudioDriver } from '../drivers/audio';
+import { AudioDriver, ShakaMseAudioDriver, WebAudioDspGraph } from '../drivers/audio';
 import { TypedEventEmitter } from './emitter';
 import { QueueManager } from './queueManager';
 import { PlayerEngineEvents, PlayerEngineOptions } from './types';
@@ -24,6 +24,7 @@ export class PlayerEngine extends TypedEventEmitter<PlayerEngineEvents> {
   private verdictCache: VerdictCache;
   private audioDriver: AudioDriver;
   private queueManager = new QueueManager();
+  private dspGraph = new WebAudioDspGraph();
   private driverCoordinator: { resetPrefetch: () => void; resetRecovery: () => void };
 
   private playbackState: PlaybackState = 'idle';
@@ -31,6 +32,7 @@ export class PlayerEngine extends TypedEventEmitter<PlayerEngineEvents> {
   private duration = 0;
   private volume = 1;
   private playbackRate = 1.0;
+  private crossfadeSeconds = 0;
   private activeClient: InnerTubeClientName | null = null;
   private playRequestId = 0;
   private loadedVideoId: string | null = null;
@@ -59,6 +61,8 @@ export class PlayerEngine extends TypedEventEmitter<PlayerEngineEvents> {
       getCurrentTime: () => this.currentTime,
       getDuration: () => this.duration,
       getPlaybackRate: () => this.playbackRate,
+      getCrossfadeSeconds: () => this.crossfadeSeconds,
+      onCrossfadeOut: (dur) => this.dspGraph.scheduleEqualPowerFade('out', dur),
       play: (idx, start) => this.play(idx, start),
       seek: (sec) => this.seek(sec),
       next: () => this.next(),
@@ -83,21 +87,18 @@ export class PlayerEngine extends TypedEventEmitter<PlayerEngineEvents> {
   }
 
   private async resumeLoaded(): Promise<void> {
+    this.dspGraph.attachMediaElement(this.audioDriver.getMediaElement?.());
+    await this.dspGraph.resume();
     this.playbackState = 'playing';
     this.emit('stateChange', 'playing');
     await this.audioDriver.play();
   }
 
-  setNetworkAdapter(adapter: NetworkAdapter): void {
-    this.networkAdapter = adapter;
-    this.innerTube.setNetworkAdapter(adapter);
-  }
-
+    setNetworkAdapter(adapter: NetworkAdapter): void { this.networkAdapter = adapter; this.innerTube.setNetworkAdapter(adapter); }
   getNetworkAdapter(): NetworkAdapter { return this.networkAdapter; }
   getInnerTubeClient(): InnerTubeClient { return this.innerTube; }
   getVerdictCache(): VerdictCache { return this.verdictCache; }
   getAudioDriver(): AudioDriver { return this.audioDriver; }
-
   getQueue(): Track[] { return this.queueManager.getQueue(); }
   getCurrentIndex(): number { return this.queueManager.getCurrentIndex(); }
   getCurrentTrack(): Track | null { return this.queueManager.getCurrentTrack(); }
@@ -192,17 +193,17 @@ export class PlayerEngine extends TypedEventEmitter<PlayerEngineEvents> {
 
     try {
       const prep = await loadAndPlayPreparedTrack(
-        currentTrack,
-        this.innerTube,
-        this.verdictCache,
-        this.networkAdapter,
-        this.audioDriver,
-        startSeek
+        currentTrack, this.innerTube, this.verdictCache, this.networkAdapter, this.audioDriver, startSeek
       );
       if (currentRequestId !== this.playRequestId) return;
 
       this.loadedVideoId = currentTrack.videoId;
       this.activeClient = prep.client;
+      this.dspGraph.attachMediaElement(this.audioDriver.getMediaElement?.());
+      await this.dspGraph.resume();
+      this.dspGraph.setTrackLoudnessDb(prep.loudnessDb ?? currentTrack.loudnessDb);
+      if (this.crossfadeSeconds > 0) this.dspGraph.scheduleEqualPowerFade('in', Math.min(this.crossfadeSeconds, 2));
+      else this.dspGraph.setCrossfadeGain(1);
       this.emit('walkVerdict', prep.verdicts, prep.client);
       if (prep.updatedDuration) {
         this.duration = prep.updatedDuration;
@@ -277,22 +278,21 @@ export class PlayerEngine extends TypedEventEmitter<PlayerEngineEvents> {
     else await this.seek(0);
   }
 
+  getDspGraph(): WebAudioDspGraph { return this.dspGraph; }
+  setCrossfadeSeconds(seconds: number): void { this.crossfadeSeconds = Math.max(0, Math.min(12, seconds)); }
+  getCrossfadeSeconds(): number { return this.crossfadeSeconds; }
   setRepeatMode(mode: RepeatMode): void { this.queueManager.setRepeatMode(mode); }
   getRepeatMode(): RepeatMode { return this.queueManager.getRepeatMode(); }
   setShuffle(shuffle: boolean): void { this.queueManager.setShuffle(shuffle); }
   getShuffle(): boolean { return this.queueManager.getShuffle(); }
-  search(query: string, clientName?: InnerTubeClientName): Promise<Track[]> { return this.innerTube.search(query, clientName); }
-  searchCategorized(query: string, clientName?: InnerTubeClientName): Promise<CategorizedSearchResults> { return this.innerTube.searchCategorized(query, clientName); }
-  getHomeFeed(moodParam?: string, options?: SyntheticShelfOptions): Promise<HomeFeedData> { return this.innerTube.getHomeFeed(moodParam, options); }
+  search(q: string, c?: InnerTubeClientName): Promise<Track[]> { return this.innerTube.search(q, c); }
+  searchCategorized(q: string, c?: InnerTubeClientName): Promise<CategorizedSearchResults> { return this.innerTube.searchCategorized(q, c); }
+  getHomeFeed(m?: string, o?: SyntheticShelfOptions): Promise<HomeFeedData> { return this.innerTube.getHomeFeed(m, o); }
   getExploreFeed(): Promise<HomeFeedData> { return this.innerTube.getExploreFeed(); }
-  getNextRadio(videoId: string, playlistId?: string, params?: string): Promise<NextRadioData> { return this.innerTube.getNextRadio(videoId, playlistId, 'WEB_REMIX', params); }
-  getArtist(browseId: string): Promise<ArtistDetails> { return this.innerTube.getArtist(browseId); }
-  getAlbum(browseId: string): Promise<AlbumDetails> { return this.innerTube.getAlbum(browseId); }
-  getPlaylist(playlistId: string): Promise<RemotePlaylistDetails> { return this.innerTube.getPlaylist(playlistId); }
-  browse(browseId: string, params?: string): Promise<any> { return this.innerTube.browse(browseId, params); }
-
-  async destroy(): Promise<void> {
-    this.removeAllListeners();
-    await this.audioDriver.destroy();
-  }
+  getNextRadio(v: string, p?: string, pr?: string): Promise<NextRadioData> { return this.innerTube.getNextRadio(v, p, 'WEB_REMIX', pr); }
+  getArtist(b: string): Promise<ArtistDetails> { return this.innerTube.getArtist(b); }
+  getAlbum(b: string): Promise<AlbumDetails> { return this.innerTube.getAlbum(b); }
+  getPlaylist(p: string): Promise<RemotePlaylistDetails> { return this.innerTube.getPlaylist(p); }
+  browse(b: string, p?: string): Promise<any> { return this.innerTube.browse(b, p); }
+  async destroy(): Promise<void> { this.removeAllListeners(); await this.audioDriver.destroy(); }
 }

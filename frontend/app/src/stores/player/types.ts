@@ -5,6 +5,7 @@ import {
   RepeatMode,
   InnerTubeClientName,
   ClientVerdict,
+  EqPresetName,
   HomeFeedData,
   NextRadioData,
   ArtistDetails,
@@ -123,6 +124,19 @@ export interface PlayerStoreState {
   fetchLyrics: (track: Track) => Promise<LyricsResponse | null>;
   fetchRelated: (videoId: string) => Promise<ShelfItemData[]>;
   setQueueFilter: (filter: string) => Promise<void>;
+
+  // DSP: EQ, ReplayGain, Crossfade
+  eqEnabled: boolean;
+  eqPreset: EqPresetName;
+  eqBands: number[];
+  loudnessNormalization: boolean;
+  crossfadeSeconds: number;
+  syncDspToEngine: (engine: PlayerEngine | null) => void;
+  setEqEnabled: (enabled: boolean) => void;
+  setEqPreset: (preset: EqPresetName) => void;
+  setEqBand: (index: number, db: number) => void;
+  setLoudnessNormalization: (enabled: boolean) => void;
+  setCrossfadeSeconds: (seconds: number) => void;
 }
 
 export type StoreSet = (

@@ -1,25 +1,25 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Card, CardContent, Stack, Flex, Text, Select, Slider, Badge, Separator } from '@mp/dying';
+import { Card, CardContent, Stack, Flex, Text, Select, Slider, Badge, Separator, Switch } from '@mp/dying';
 import { usePlayerStore } from '@/stores/playerStore';
 
 const QUALITY_KEY = 'ganegan-audio-quality';
-const CROSSFADE_KEY = 'ganegan-crossfade-sec';
 
 export function SettingsPlaybackSection() {
   const playbackRate = usePlayerStore((s) => s.playbackRate ?? 1.0);
   const setPlaybackRate = usePlayerStore((s) => s.setPlaybackRate);
+  const loudnessNormalization = usePlayerStore((s) => s.loudnessNormalization);
+  const setLoudnessNormalization = usePlayerStore((s) => s.setLoudnessNormalization);
+  const crossfade = usePlayerStore((s) => s.crossfadeSeconds);
+  const setCrossfadeSeconds = usePlayerStore((s) => s.setCrossfadeSeconds);
 
   const [quality, setQuality] = useState('auto');
-  const [crossfade, setCrossfade] = useState(0);
 
   useEffect(() => {
     try {
       const q = localStorage.getItem(QUALITY_KEY);
       if (q) setQuality(q);
-      const cf = localStorage.getItem(CROSSFADE_KEY);
-      if (cf !== null) setCrossfade(Number(cf) || 0);
     } catch {
       // ignore storage errors
     }
@@ -35,13 +35,7 @@ export function SettingsPlaybackSection() {
   };
 
   const handleCrossfadeChange = (val: number[]) => {
-    const secs = val[0] ?? 0;
-    setCrossfade(secs);
-    try {
-      localStorage.setItem(CROSSFADE_KEY, String(secs));
-    } catch {
-      // ignore
-    }
+    setCrossfadeSeconds(val[0] ?? 0);
   };
 
   return (
@@ -83,6 +77,20 @@ export function SettingsPlaybackSection() {
               aria-label="Crossfade duration in seconds"
             />
           </Stack>
+
+          <Separator />
+
+          <Flex justify="between" align="center" className="gap-4">
+            <Stack gap="1">
+              <Text size="sm" weight="semibold">Loudness Normalization (ReplayGain)</Text>
+              <Text size="xs" color="secondary">Normalize track volume to -14 LUFS using InnerTube loudnessDb.</Text>
+            </Stack>
+            <Switch
+              checked={loudnessNormalization}
+              onCheckedChange={setLoudnessNormalization}
+              aria-label="Enable ReplayGain loudness normalization"
+            />
+          </Flex>
 
           <Separator />
 
