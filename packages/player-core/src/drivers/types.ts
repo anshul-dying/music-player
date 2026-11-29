@@ -36,6 +36,7 @@ export interface AudioDriver {
   getDuration(): number;
   isPaused(): boolean;
   getState(): AudioPlaybackState;
+  getMediaElement?(): HTMLMediaElement | null;
   hasLoadedStream?(): boolean;
   configureSabr?(config: SabrStreamConfig): void;
   on<E extends keyof AudioDriverEvents>(event: E, listener: AudioDriverEvents[E]): () => void;

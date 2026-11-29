@@ -14,6 +14,11 @@ import {
   Stack,
   Flex,
   Text,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  TabsContent,
+  Switch,
 } from '@mp/dying';
 import {
   SlidersHorizontal,
@@ -25,6 +30,7 @@ import {
 } from 'lucide-react';
 import { usePlayerStore, type SleepTimerMode, type DiagnosticInfo } from '../stores/playerStore';
 import { StatsForNerdsPanel } from './playback/StatsForNerdsPanel';
+import { EqualizerPanel } from './playback/EqualizerPanel';
 
 export interface PlaybackOptionsModalProps {
   open: boolean;
@@ -72,6 +78,8 @@ export const PlaybackOptionsModal: React.FC<PlaybackOptionsModalProps> = ({
   const setSleepTimer = usePlayerStore((s) => s.setSleepTimer);
 
   const getDiagnosticInfo = usePlayerStore((s) => s.getDiagnosticInfo);
+  const loudnessNormalization = usePlayerStore((s) => s.loudnessNormalization);
+  const setLoudnessNormalization = usePlayerStore((s) => s.setLoudnessNormalization);
 
   const [stats, setStats] = useState<DiagnosticInfo | null>(null);
   const [showStats, setShowStats] = useState(false);
@@ -103,7 +111,7 @@ export const PlaybackOptionsModal: React.FC<PlaybackOptionsModalProps> = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md select-none">
+      <DialogContent className="sm:max-w-xl select-none">
         <DialogHeader>
           <Flex align="center" gap="2">
             <SlidersHorizontal className="h-5 w-5 text-accent" />
@@ -118,7 +126,14 @@ export const PlaybackOptionsModal: React.FC<PlaybackOptionsModalProps> = ({
           </Flex>
         </DialogHeader>
 
-        <Stack gap="4" className="py-2">
+        <Tabs defaultValue="playback" variant="underline">
+          <TabsList>
+            <TabsTrigger value="playback">Playback</TabsTrigger>
+            <TabsTrigger value="equalizer">Equalizer</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="playback">
+            <Stack gap="4" className="py-2">
           {/* SECTION 1: Playback Speed */}
           <Stack gap="2">
             <Flex justify="between" align="center">
@@ -201,6 +216,25 @@ export const PlaybackOptionsModal: React.FC<PlaybackOptionsModalProps> = ({
 
           <Separator />
 
+          {/* ReplayGain Loudness Normalization */}
+          <Flex justify="between" align="center" className="gap-3">
+            <Stack gap="0">
+              <Text size="xs" weight="semibold" className="text-text-primary">
+                Loudness Normalization
+              </Text>
+              <Text size="xs" color="secondary">
+                Target -14 LUFS using track loudnessDb
+              </Text>
+            </Stack>
+            <Switch
+              checked={loudnessNormalization}
+              onCheckedChange={setLoudnessNormalization}
+              aria-label="Enable ReplayGain loudness normalization"
+            />
+          </Flex>
+
+          <Separator />
+
           {/* SECTION 3: Stats for Nerds Collapsible Accordion */}
           <Stack gap="2">
             <Flex
@@ -237,6 +271,12 @@ export const PlaybackOptionsModal: React.FC<PlaybackOptionsModalProps> = ({
             )}
           </Stack>
         </Stack>
+          </TabsContent>
+
+          <TabsContent value="equalizer">
+            <EqualizerPanel />
+          </TabsContent>
+        </Tabs>
 
         <DialogFooter className="pt-2">
           <Button

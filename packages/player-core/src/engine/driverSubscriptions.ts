@@ -27,6 +27,8 @@ export interface DriverCoordinatorDeps {
   getCurrentTime: () => number;
   getDuration: () => number;
   getPlaybackRate: () => number;
+  getCrossfadeSeconds?: () => number;
+  onCrossfadeOut?: (durationSec: number) => void;
   play: (index?: number, startTime?: number) => Promise<void>;
   seek: (seconds: number) => Promise<void>;
   next: () => Promise<void>;
@@ -37,6 +39,7 @@ export function attachDriverCoordinator(deps: DriverCoordinatorDeps): {
   resetRecovery: () => void;
 } {
   let prefetchedTrackId: string | null = null;
+  let crossfadedTrackId: string | null = null;
   let errorRecoveryAttempts = 0;
   const MAX_RECOVERY_ATTEMPTS = 3;
 
@@ -47,13 +50,29 @@ export function attachDriverCoordinator(deps: DriverCoordinatorDeps): {
   audioDriver.on('timeUpdate', (time) => {
     deps.onTimeUpdate(time);
     const duration = deps.getDuration();
-    if (duration > 0 && time >= duration - 10) {
+    const cfSec = Math.max(0, Math.min(12, deps.getCrossfadeSeconds?.() ?? 0));
+    const prefetchLead = Math.max(10, cfSec + 4);
+    const currentTrack = queueManager.getCurrentTrack();
+
+    if (duration > 0 && time >= duration - prefetchLead) {
       const nextTrack = queueManager.getNextUpcomingTrack();
       if (nextTrack?.videoId && prefetchedTrackId !== nextTrack.videoId && !isStreamCached(nextTrack.videoId)) {
         prefetchedTrackId = nextTrack.videoId;
         prefetchStream(nextTrack.videoId, innerTube, verdictCache);
         prefetchAudioWarmup(nextTrack, networkAdapter, verdictCache).catch(() => {});
       }
+    }
+
+    if (
+      cfSec > 0 &&
+      duration > cfSec + 2 &&
+      time >= duration - cfSec &&
+      queueManager.hasNext() &&
+      currentTrack?.videoId &&
+      crossfadedTrackId !== currentTrack.videoId
+    ) {
+      crossfadedTrackId = currentTrack.videoId;
+      deps.onCrossfadeOut?.(Math.max(0.2, duration - time));
     }
   });
 
@@ -105,7 +124,10 @@ export function attachDriverCoordinator(deps: DriverCoordinatorDeps): {
   });
 
   return {
-    resetPrefetch: () => { prefetchedTrackId = null; },
+    resetPrefetch: () => {
+      prefetchedTrackId = null;
+      crossfadedTrackId = null;
+    },
     resetRecovery: () => { errorRecoveryAttempts = 0; },
   };
 }

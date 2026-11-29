@@ -43,6 +43,7 @@ export interface Track {
   album?: string;
   albumId?: string;
   duration: number; // in seconds
+  loudnessDb?: number;
   thumbnail: string;
   thumbnails?: Thumbnail[];
 }

@@ -184,6 +184,10 @@ export class HtmlAudioDriver implements AudioDriver {
     return this.state;
   }
 
+  getMediaElement(): HTMLMediaElement | null {
+    return this.mediaElement;
+  }
+
   hasLoadedStream(): boolean {
     return Boolean(
       this.mediaElement &&

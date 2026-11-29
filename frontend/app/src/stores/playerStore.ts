@@ -13,6 +13,7 @@ import {
 import { createPlaybackSlice } from './player/playbackSlice';
 import { createQueueSlice } from './player/queueSlice';
 import { createDiagnosticsSlice } from './player/diagnosticsSlice';
+import { createDspSlice } from './player/dspSlice';
 
 export type {
   Track,
@@ -28,4 +29,5 @@ export const usePlayerStore = create<PlayerStoreState>((set, get) => ({
   ...createPlaybackSlice(set, get),
   ...createQueueSlice(set, get),
   ...createDiagnosticsSlice(set, get),
+  ...createDspSlice(set, get),
 }));
