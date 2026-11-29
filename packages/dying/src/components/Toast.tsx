@@ -129,7 +129,7 @@ export const ToastProvider: React.FC<ToastProviderProps> = ({
             );
           })}
         </AnimatePresence>
-        <RadixToast.Viewport className="fixed bottom-4 right-4 z-50 flex max-h-screen w-full max-w-sm flex-col gap-2 p-4 outline-none" />
+        <RadixToast.Viewport className="pointer-events-none fixed bottom-24 right-4 z-[100] flex max-h-screen w-full max-w-sm flex-col gap-2 p-4 outline-none sm:bottom-28" />
       </RadixToast.Provider>
     </ToastContext.Provider>
   );
