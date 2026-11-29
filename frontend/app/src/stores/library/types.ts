@@ -29,7 +29,7 @@ export interface LibraryState {
   isLoading: boolean;
 
   // Actions
-  fetchLibrary: () => Promise<void>;
+  fetchLibrary: (isAuthenticated?: boolean) => Promise<void>;
   resetLibrary: () => void;
   toggleLike: (track: Track) => Promise<void>;
   isLiked: (videoId: string) => boolean;

@@ -113,7 +113,7 @@ export function PersistentAppShell({ children }: PersistentAppShellProps) {
   });
 
   useEffect(() => {
-    fetchLibrary();
+    fetchLibrary(isAuthenticated);
   }, [fetchLibrary, isAuthenticated]);
 
   const getTrackDataWithLiked = useCallback(

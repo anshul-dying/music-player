@@ -20,7 +20,22 @@ export interface LibraryFetchResult {
   history: PlayHistoryItem[];
 }
 
-export async function fetchLibraryData(): Promise<LibraryFetchResult> {
+export async function fetchLibraryData(isAuthenticated = true): Promise<LibraryFetchResult> {
+  if (!isAuthenticated) {
+    const likedTracks = getGuestLikes();
+    const likedVideoIds = new Set<string>();
+    for (const t of likedTracks) {
+      const vid = t.videoId || t.id;
+      if (vid) likedVideoIds.add(vid);
+    }
+    return {
+      likedTracks,
+      likedVideoIds,
+      playlists: getGuestPlaylists(),
+      history: [],
+    };
+  }
+
   const [likesRes, playlistsRes, historyRes] = await Promise.allSettled([
     fetch('/api/likes', { credentials: 'include' }),
     fetch('/api/playlists', { credentials: 'include' }),

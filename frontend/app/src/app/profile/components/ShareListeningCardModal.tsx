@@ -15,8 +15,9 @@ import {
   Text,
 } from '@mp/dying';
 import type { ProfileStatsRange, ProfileStatsResponse } from '@mp/api-contract';
-import { Check, Copy, Download, Image as ImageIcon, ImageDown } from 'lucide-react';
+import { Check, Copy, Download, Image as ImageIcon, ImageDown, Link2 } from 'lucide-react';
 import { ListeningCardPreview } from './ListeningCardPreview';
+import { buildListeningCardShareUrl } from './listeningCardShare';
 import {
   buildListeningCardSvg,
   renderSvgToPngBlob,
@@ -48,6 +49,7 @@ export function ShareListeningCardModal({
   stats,
 }: ShareListeningCardModalProps) {
   const [themeId, setThemeId] = useState<ListeningCardThemeId>('ember');
+  const [copiedLink, setCopiedLink] = useState(false);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const [copiedImage, setCopiedImage] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -106,6 +108,20 @@ export function ShareListeningCardModal({
     }
   };
 
+  const handleCopyLink = async () => {
+    const shareUrl = buildListeningCardShareUrl(
+      window.location.origin,
+      displayName,
+      range,
+      themeId,
+      stats,
+      avatarSrc,
+    );
+    await navigator.clipboard.writeText(shareUrl);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+  };
+
   const handleCopySummary = async () => {
     const hours = formatListeningHours(stats.totalListeningSec);
     const topArtist = stats.topArtists[0]?.artist ?? 'N/A';
@@ -150,6 +166,14 @@ export function ShareListeningCardModal({
 
         <DialogFooter className="gap-2 sm:justify-between">
           <Flex gap="2" wrap="wrap">
+            <Button
+              variant="secondary"
+              size="sm"
+              leftIcon={copiedLink ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
+              onClick={handleCopyLink}
+            >
+              {copiedLink ? 'Link Copied' : 'Copy Link'}
+            </Button>
             <Button
               variant="secondary"
               size="sm"

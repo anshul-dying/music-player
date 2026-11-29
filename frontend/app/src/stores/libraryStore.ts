@@ -31,10 +31,10 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   history: [],
   isLoading: false,
 
-  fetchLibrary: async () => {
+  fetchLibrary: async (isAuthenticated = true) => {
     set({ isLoading: true });
     try {
-      const data = await fetchLibraryData();
+      const data = await fetchLibraryData(isAuthenticated);
       set({
         likedVideoIds: data.likedVideoIds,
         likedTracks: data.likedTracks,
