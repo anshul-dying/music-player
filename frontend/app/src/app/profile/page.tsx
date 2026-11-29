@@ -133,6 +133,7 @@ export default function ProfilePage() {
               open={shareOpen}
               onOpenChange={setShareOpen}
               displayName={displayName}
+              avatarSrc={avatarSrc}
               range={range}
               stats={stats}
             />
