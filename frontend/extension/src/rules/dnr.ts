@@ -97,7 +97,7 @@ export const DNR_RULES: Rule[] = [
       responseHeaders: CORS_RESPONSE,
     },
   },
-  // 6. Audio stream fetching from googlevideo.com
+  // 6. Audio stream fetching from googlevideo.com (impersonate YouTube Origin/Referer)
   {
     id: 6,
     priority: 1,
@@ -108,7 +108,7 @@ export const DNR_RULES: Rule[] = [
     },
     action: {
       type: "modifyHeaders",
-      requestHeaders: [remove("Origin")],
+      requestHeaders: impersonate("https://www.youtube.com").slice(0, 2),
       responseHeaders: CORS_RESPONSE,
     },
   },
