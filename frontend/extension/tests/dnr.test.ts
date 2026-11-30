@@ -3,10 +3,10 @@ import assert from "node:assert/strict";
 import { DNR_RULES, EXCLUDED_INITIATOR_DOMAINS } from "../src/rules/dnr";
 
 describe("Declarative Net Request (DNR) Rules Scoping (#49)", () => {
-  it("defines 7 dynamic rules with unique IDs and priorities", () => {
-    assert.equal(DNR_RULES.length, 7);
+  it("defines 9 dynamic rules with unique IDs and priorities", () => {
+    assert.equal(DNR_RULES.length, 9);
     const ids = new Set(DNR_RULES.map((r) => r.id));
-    assert.equal(ids.size, 7);
+    assert.equal(ids.size, 9);
   });
 
   it("exports EXCLUDED_INITIATOR_DOMAINS containing native YouTube domains", () => {
