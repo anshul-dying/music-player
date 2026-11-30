@@ -112,12 +112,40 @@ export const DNR_RULES: Rule[] = [
       responseHeaders: CORS_RESPONSE,
     },
   },
-  // 7. Direct Opus URLs minted for VISIONOS must NOT carry Origin or Referer
+  // 7. Direct Opus/AAC URLs minted for native clients must NOT carry Origin or Referer
   {
     id: 7,
     priority: 2,
     condition: {
       urlFilter: "||googlevideo.com/*c=VISIONOS",
+      resourceTypes: XHR_AND_MEDIA,
+      excludedInitiatorDomains: EXCLUDED_INITIATOR_DOMAINS,
+    },
+    action: {
+      type: "modifyHeaders",
+      requestHeaders: [remove("Origin"), remove("Referer")],
+      responseHeaders: CORS_RESPONSE,
+    },
+  },
+  {
+    id: 8,
+    priority: 2,
+    condition: {
+      urlFilter: "||googlevideo.com/*c=IOS",
+      resourceTypes: XHR_AND_MEDIA,
+      excludedInitiatorDomains: EXCLUDED_INITIATOR_DOMAINS,
+    },
+    action: {
+      type: "modifyHeaders",
+      requestHeaders: [remove("Origin"), remove("Referer")],
+      responseHeaders: CORS_RESPONSE,
+    },
+  },
+  {
+    id: 9,
+    priority: 2,
+    condition: {
+      urlFilter: "||googlevideo.com/*c=ANDROID_MUSIC",
       resourceTypes: XHR_AND_MEDIA,
       excludedInitiatorDomains: EXCLUDED_INITIATOR_DOMAINS,
     },
@@ -137,7 +165,7 @@ export async function registerDnrRules(): Promise<void> {
       removeRuleIds: existingRuleIds,
       addRules: DNR_RULES,
     });
-    console.log("[Music Player Bridge] Declarative Net Request rules active (7 rules)");
+    console.log("[Music Player Bridge] Declarative Net Request rules active (9 rules)");
   } catch (err) {
     console.error("[Music Player Bridge] Failed to update dynamic DNR rules:", err);
   }

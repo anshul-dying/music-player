@@ -2,10 +2,10 @@ import { InnerTubeClientName } from '../types';
 import type { ClientWalkResult } from './clientWalk';
 
 export const CLIENT_WALK_PRIORITY: readonly InnerTubeClientName[] = [
+  'WEB_REMIX',
   'VISIONOS',
   'IOS',
   'ANDROID_MUSIC',
-  'WEB_REMIX',
   'WEB',
   'MWEB',
 ] as const;

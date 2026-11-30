@@ -51,11 +51,16 @@ async function handleStreamProxy(
     return jsonResponse({ error: 'Forbidden or invalid stream target URL' }, 403);
   }
 
+  const clientParam = (target.searchParams.get('c') || '').toUpperCase();
+  const isNativeClient = ['VISIONOS', 'IOS', 'ANDROID', 'ANDROID_MUSIC', 'ANDROID_VR'].includes(clientParam);
+
   const upstreamHeaders = new Headers({
-    Origin: 'https://www.youtube.com',
-    Referer: 'https://www.youtube.com/',
     'User-Agent': request.headers.get('User-Agent') || DEFAULT_UA,
   });
+  if (!isNativeClient) {
+    upstreamHeaders.set('Origin', 'https://www.youtube.com');
+    upstreamHeaders.set('Referer', 'https://www.youtube.com/');
+  }
 
   const range = request.headers.get('Range');
   if (range) {
