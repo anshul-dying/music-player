@@ -30,6 +30,9 @@ export class WebExtensionAdapter implements NetworkAdapter {
   }
 
   resolveStreamUrl(url: string, videoId?: string): string {
+    if (this.isExtensionActive()) {
+      return url;
+    }
     return buildStreamProxyUrl(url, videoId);
   }
 
