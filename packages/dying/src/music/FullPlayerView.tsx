@@ -62,6 +62,7 @@ export const FullPlayerView: React.FC<FullPlayerViewProps> = ({
   currentIndex,
   isShuffle = false,
   onSelectTrack,
+  onMoveQueueItem,
   onRemoveFromQueue,
   infiniteRadio = true,
   onToggleInfiniteRadio,
@@ -234,6 +235,7 @@ export const FullPlayerView: React.FC<FullPlayerViewProps> = ({
               currentIndex={currentIndex}
               isShuffle={isShuffle}
               onSelectTrack={onSelectTrack}
+              onMoveQueueItem={onMoveQueueItem}
               onRemoveFromQueue={onRemoveFromQueue}
             />
           </div>

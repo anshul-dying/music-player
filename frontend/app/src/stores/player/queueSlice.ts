@@ -49,6 +49,32 @@ export const createQueueSlice = (set: StoreSet, get: StoreGet) => ({
     }
   },
 
+  moveQueueItem: (fromIndex: number, toIndex: number) => {
+    const engine = get().engine;
+    if (engine) {
+      engine.moveQueueItem(fromIndex, toIndex);
+      return;
+    }
+    const { queue, currentIndex } = get();
+    if (
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= queue.length ||
+      toIndex >= queue.length ||
+      fromIndex === toIndex
+    ) {
+      return;
+    }
+    const next = [...queue];
+    const [item] = next.splice(fromIndex, 1);
+    next.splice(toIndex, 0, item);
+    let nextIdx = currentIndex;
+    if (currentIndex === fromIndex) nextIdx = toIndex;
+    else if (fromIndex < currentIndex && toIndex >= currentIndex) nextIdx--;
+    else if (fromIndex > currentIndex && toIndex <= currentIndex) nextIdx++;
+    set({ queue: next, currentIndex: nextIdx });
+  },
+
   clearQueue: () => {
     const engine = get().engine;
     if (engine) {

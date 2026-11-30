@@ -1,17 +1,7 @@
 import {
-  PlayerEngine,
-  Track,
-  InnerTubeClientName,
-  ClientVerdict,
-  HomeFeedData,
-  NextRadioData,
-  ArtistDetails,
-  AlbumDetails,
-  RemotePlaylistDetails,
-  SyntheticShelfOptions,
-  ShelfItemData,
-  CategorizedSearchResults,
-  QueueFilterChip,
+  PlayerEngine, Track, InnerTubeClientName, ClientVerdict, HomeFeedData,
+  NextRadioData, ArtistDetails, AlbumDetails, RemotePlaylistDetails,
+  SyntheticShelfOptions, ShelfItemData, CategorizedSearchResults, QueueFilterChip, SearchSuggestion,
 } from '@mp/player-core';
 import { applyQueueFilterService } from './playbackServices';
 import {
@@ -287,6 +277,12 @@ export const createDiagnosticsSlice = (set: StoreSet, get: StoreGet) => ({
     let engine = get().engine;
     if (!engine) { get().initialize(); engine = getSharedEngine(); }
     return engine ? engine.searchCategorized(query) : { songs: [], artists: [], albums: [], playlists: [] };
+  },
+
+  getSearchSuggestions: async (input: string): Promise<SearchSuggestion[]> => {
+    let engine = get().engine;
+    if (!engine) { get().initialize(); engine = getSharedEngine(); }
+    return engine ? engine.getSearchSuggestions(input) : [];
   },
 
   setQueueFilter: async (filter: string): Promise<void> => {

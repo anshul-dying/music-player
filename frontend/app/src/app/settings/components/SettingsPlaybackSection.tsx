@@ -13,6 +13,8 @@ export function SettingsPlaybackSection() {
   const setLoudnessNormalization = usePlayerStore((s) => s.setLoudnessNormalization);
   const crossfade = usePlayerStore((s) => s.crossfadeSeconds);
   const setCrossfadeSeconds = usePlayerStore((s) => s.setCrossfadeSeconds);
+  const sponsorBlockEnabled = usePlayerStore((s) => s.sponsorBlockEnabled);
+  const setSponsorBlockEnabled = usePlayerStore((s) => s.setSponsorBlockEnabled);
 
   const [quality, setQuality] = useState('auto');
 
@@ -110,6 +112,20 @@ export function SettingsPlaybackSection() {
               <option value="1.5">1.5×</option>
               <option value="2">2.0×</option>
             </Select>
+          </Flex>
+
+          <Separator />
+
+          <Flex justify="between" align="center" className="gap-4">
+            <Stack gap="1">
+              <Text size="sm" weight="semibold">Skip Non-Music Intros &amp; Outros (SponsorBlock)</Text>
+              <Text size="xs" color="secondary">Automatically skip non-music segments on music videos.</Text>
+            </Stack>
+            <Switch
+              checked={sponsorBlockEnabled}
+              onCheckedChange={setSponsorBlockEnabled}
+              aria-label="Enable SponsorBlock segment skipping"
+            />
           </Flex>
         </Stack>
       </CardContent>

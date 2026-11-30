@@ -1,10 +1,11 @@
-import React from "react";
-import { Check, ListPlus, Radio, Music2, Play, Trash2 } from "lucide-react";
+import React, { useState } from "react";
+import { Check, ListPlus, Radio, Music2 } from "lucide-react";
 import { TrackData } from "../TrackRow";
 import { SoundWave } from "../../effects/SoundWave";
 import { Switch } from "../../components/Controls";
 import { EmptyState } from "../../components/Feedback";
 import { cn } from "../../utils/cn";
+import { QueueRowItem, formatQueueDuration } from "./QueueRowItem";
 
 export interface FullPlayerQueueTabProps {
   track: TrackData | null;
@@ -23,6 +24,7 @@ export interface FullPlayerQueueTabProps {
   currentIndex?: number;
   isShuffle?: boolean;
   onSelectTrack?: (track: TrackData) => void;
+  onMoveQueueItem?: (fromIndex: number, toIndex: number) => void;
   onRemoveFromQueue?: (trackId: string) => void;
 }
 
@@ -49,8 +51,12 @@ export const FullPlayerQueueTab: React.FC<FullPlayerQueueTabProps> = ({
   currentIndex,
   isShuffle = false,
   onSelectTrack,
+  onMoveQueueItem,
   onRemoveFromQueue,
 }) => {
+  const [draggedIdx, setDraggedIdx] = useState<number | null>(null);
+  const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+
   const resolvedIndex =
     typeof currentIndex === "number" && currentIndex >= 0 && currentIndex < queue.length
       ? currentIndex
@@ -60,69 +66,44 @@ export const FullPlayerQueueTab: React.FC<FullPlayerQueueTabProps> = ({
   const upcomingTracks = resolvedIndex >= 0 ? queue.slice(resolvedIndex + 1) : queue;
   const previousTracks = resolvedIndex > 0 ? queue.slice(0, resolvedIndex) : [];
 
-  const renderQueueRow = (queueTrack: TrackData, displayIndex: number, keyPrefix: string) => {
-    const qThumb = queueTrack.thumbnailUrl || queueTrack.thumbnail;
+  const renderQueueRow = (
+    queueTrack: TrackData,
+    displayIndex: number,
+    keyPrefix: string,
+    actualIndex?: number
+  ) => {
+    const isReorderable = keyPrefix === "up" && typeof actualIndex === "number" && Boolean(onMoveQueueItem);
+    const minUpIdx = resolvedIndex >= 0 ? resolvedIndex + 1 : 0;
     return (
-      <div
+      <QueueRowItem
         key={`${keyPrefix}-${queueTrack.id || displayIndex}`}
-        role="button"
-        tabIndex={0}
-        onClick={() => onSelectTrack?.(queueTrack)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
-            onSelectTrack?.(queueTrack);
-          }
+        queueTrack={queueTrack}
+        displayIndex={displayIndex}
+        isReorderable={isReorderable}
+        actualIndex={actualIndex}
+        canMoveUp={isReorderable && actualIndex! > minUpIdx}
+        canMoveDown={isReorderable && actualIndex! < queue.length - 1}
+        isDragging={draggedIdx === actualIndex}
+        isDragOver={dragOverIdx === actualIndex}
+        onSelectTrack={onSelectTrack}
+        onMoveQueueItem={onMoveQueueItem}
+        onRemoveFromQueue={onRemoveFromQueue}
+        onDragStart={() => setDraggedIdx(actualIndex!)}
+        onDragOver={() => {
+          if (draggedIdx !== null && dragOverIdx !== actualIndex) setDragOverIdx(actualIndex!);
         }}
-        className="group shrink-0 flex items-center justify-between px-3 py-2 rounded-xl hover:bg-surface-hover/80 transition-all cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
-      >
-        <div className="flex items-center min-w-0 flex-1 mr-3">
-          <span className="font-mono text-xs text-text-tertiary w-6 shrink-0 group-hover:hidden">
-            {displayIndex}
-          </span>
-          <div className="hidden group-hover:flex w-6 shrink-0 items-center justify-start text-white">
-            <Play size={14} className="fill-current" />
-          </div>
-
-          <div className="relative h-9 w-9 shrink-0 rounded-lg overflow-hidden bg-surface border border-border-subtle mr-3">
-            {qThumb ? (
-              <img src={qThumb} alt={queueTrack.title} className="h-full w-full object-cover" />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-white/[0.04] text-text-tertiary">
-                <Music2 size={14} />
-              </div>
-            )}
-          </div>
-
-          <div className="flex flex-col min-w-0">
-            <span className="text-sm font-medium text-text-primary group-hover:text-white truncate">
-              {queueTrack.title}
-            </span>
-            <span className="text-xs text-text-secondary truncate">
-              {queueTrack.artist}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {onRemoveFromQueue && (
-            <button
-              type="button"
-              aria-label={`Remove ${queueTrack.title} from queue`}
-              onClick={(e) => {
-                e.stopPropagation();
-                onRemoveFromQueue(queueTrack.id);
-              }}
-              className="opacity-0 group-hover:opacity-100 flex h-7 w-7 items-center justify-center rounded-full text-text-secondary hover:text-status-error hover:bg-white/[0.08] transition-all cursor-pointer"
-            >
-              <Trash2 size={14} />
-            </button>
-          )}
-          <span className="text-xs font-mono text-text-tertiary">
-            {formatDuration(queueTrack.duration)}
-          </span>
-        </div>
-      </div>
+        onDrop={() => {
+          if (draggedIdx !== null && draggedIdx !== actualIndex) {
+            onMoveQueueItem?.(draggedIdx, actualIndex!);
+          }
+          setDraggedIdx(null);
+          setDragOverIdx(null);
+        }}
+        onDragEnd={() => {
+          setDraggedIdx(null);
+          setDragOverIdx(null);
+        }}
+      />
     );
   };
   return (
@@ -217,7 +198,7 @@ export const FullPlayerQueueTab: React.FC<FullPlayerQueueTabProps> = ({
               </div>
             </div>
             <span className="text-xs font-mono text-white/70">
-              {formatDuration(track.duration || duration)}
+              {formatQueueDuration(track.duration || duration)}
             </span>
           </div>
         )}
@@ -234,7 +215,12 @@ export const FullPlayerQueueTab: React.FC<FullPlayerQueueTabProps> = ({
               )}
             </div>
             {upcomingTracks.map((queueTrack, idx) =>
-              renderQueueRow(queueTrack, idx + 1, "up")
+              renderQueueRow(
+                queueTrack,
+                idx + 1,
+                "up",
+                (resolvedIndex >= 0 ? resolvedIndex + 1 : 0) + idx
+              )
             )}
           </>
         ) : (

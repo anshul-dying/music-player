@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   Flex,
@@ -16,6 +16,9 @@ import {
 import { Search, Cast, LogIn, X, Github } from 'lucide-react';
 import { type UserProfile } from '../../stores/authStore';
 import { useYouTubeAuthStore } from '../../stores/youtubeAuthStore';
+import { usePlayerStore } from '../../stores/playerStore';
+import type { SearchSuggestion } from '@mp/player-core';
+import { SearchSuggestionsDropdown } from './SearchSuggestionsDropdown';
 
 export interface ShellHeaderProps {
   searchQuery: string;
@@ -40,19 +43,92 @@ export function ShellHeader({
 }: ShellHeaderProps) {
   const router = useRouter();
   const ytAccount = useYouTubeAuthStore((s) => s.youtubeAccount);
+  const getSearchSuggestions = usePlayerStore((s) => s.getSearchSuggestions);
+  const playTrack = usePlayerStore((s) => s.playTrack);
   const avatarSrc = user?.image || (user as any)?.avatarUrl || (ytAccount as any)?.avatarUrl || ytAccount?.avatar || undefined;
   const displayName = user?.name || ytAccount?.name || 'User';
+
+  const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
+  const [isOpen, setIsOpen] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(-1);
+  const reqSeqRef = useRef(0);
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!q) {
+      setSuggestions([]);
+      setActiveIndex(-1);
+      return;
+    }
+    const seq = ++reqSeqRef.current;
+    const timer = setTimeout(() => {
+      getSearchSuggestions(q)
+        .then((res) => {
+          if (reqSeqRef.current === seq) {
+            setSuggestions(res.slice(0, 7));
+            setActiveIndex(-1);
+          }
+        })
+        .catch(() => {
+          if (reqSeqRef.current === seq) setSuggestions([]);
+        });
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [searchQuery, getSearchSuggestions]);
+
+  const handleSelectSuggestion = (item: SearchSuggestion) => {
+    setIsOpen(false);
+    setActiveIndex(-1);
+    if (item.videoId) {
+      void playTrack({
+        id: item.videoId,
+        videoId: item.videoId,
+        title: item.text,
+        artist: item.subtitle?.replace(/^Song\s*·\s*/i, '') || 'YouTube Music',
+        duration: 0,
+        thumbnail: item.thumbnail || '',
+      });
+      return;
+    }
+    if (item.route) {
+      router.push(item.route);
+      return;
+    }
+    onSearchChange(item.query);
+    router.push(`/search?q=${encodeURIComponent(item.query)}&mode=full`);
+  };
 
   return (
     <Flex justify="between" align="center" className="h-16 px-4 md:px-8 gap-4 select-none">
       {/* Centered Large Search Pill */}
-      <Box className="flex-1 max-w-2xl mx-auto">
+      <Box className="relative flex-1 max-w-2xl mx-auto">
         <Input
           value={searchQuery}
-          onChange={(e) => onSearchChange(e.target.value)}
+          onFocus={() => setIsOpen(true)}
+          onBlur={() => setTimeout(() => setIsOpen(false), 120)}
+          onChange={(e) => {
+            onSearchChange(e.target.value);
+            setIsOpen(true);
+          }}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && onSubmitSearch) {
-              onSubmitSearch();
+            if (e.key === 'ArrowDown' && suggestions.length > 0) {
+              e.preventDefault();
+              setIsOpen(true);
+              setActiveIndex((prev) => (prev + 1) % suggestions.length);
+            } else if (e.key === 'ArrowUp' && suggestions.length > 0) {
+              e.preventDefault();
+              setActiveIndex((prev) => (prev <= 0 ? suggestions.length - 1 : prev - 1));
+            } else if (e.key === 'Escape') {
+              setIsOpen(false);
+              setActiveIndex(-1);
+            } else if (e.key === 'Enter') {
+              if (isOpen && activeIndex >= 0 && suggestions[activeIndex]) {
+                e.preventDefault();
+                handleSelectSuggestion(suggestions[activeIndex]);
+              } else if (onSubmitSearch) {
+                setIsOpen(false);
+                onSubmitSearch();
+              }
             }
           }}
           placeholder="Search songs, albums, artists, podcasts"
@@ -86,6 +162,13 @@ export function ShellHeader({
             )
           }
           className="rounded-full bg-surface/80 border-border-subtle focus:bg-surface text-sm"
+        />
+        <SearchSuggestionsDropdown
+          open={isOpen && Boolean(searchQuery.trim())}
+          suggestions={suggestions}
+          activeIndex={activeIndex}
+          onSelect={handleSelectSuggestion}
+          onHoverIndex={setActiveIndex}
         />
       </Box>
 

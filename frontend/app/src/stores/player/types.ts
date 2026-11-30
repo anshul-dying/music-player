@@ -15,6 +15,7 @@ import {
   ShelfItemData,
   CategorizedSearchResults,
   QueueFilterChip,
+  SearchSuggestion,
 } from '@mp/player-core';
 import { type TrackData } from '@mp/dying';
 import { type LyricsResponse } from '@mp/api-contract';
@@ -110,9 +111,11 @@ export interface PlayerStoreState {
   addToQueue: (track: Track) => void;
   playNext: (track: Track) => void;
   removeFromQueue: (index: number) => void;
+  moveQueueItem: (fromIndex: number, toIndex: number) => void;
   clearQueue: () => void;
   search: (query: string) => Promise<Track[]>;
   searchCategorized: (query: string) => Promise<CategorizedSearchResults>;
+  getSearchSuggestions: (input: string) => Promise<SearchSuggestion[]>;
   setNetworkAdapterType: (type: NetworkAdapterType) => void;
   getDiagnosticInfo: () => DiagnosticInfo;
   getHomeFeed: (moodParam?: string, options?: SyntheticShelfOptions) => Promise<HomeFeedData>;
@@ -131,12 +134,14 @@ export interface PlayerStoreState {
   eqBands: number[];
   loudnessNormalization: boolean;
   crossfadeSeconds: number;
+  sponsorBlockEnabled: boolean;
   syncDspToEngine: (engine: PlayerEngine | null) => void;
   setEqEnabled: (enabled: boolean) => void;
   setEqPreset: (preset: EqPresetName) => void;
   setEqBand: (index: number, db: number) => void;
   setLoudnessNormalization: (enabled: boolean) => void;
   setCrossfadeSeconds: (seconds: number) => void;
+  setSponsorBlockEnabled: (enabled: boolean) => void;
 }
 
 export type StoreSet = (

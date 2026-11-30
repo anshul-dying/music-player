@@ -33,6 +33,7 @@ export class PlayerEngine extends TypedEventEmitter<PlayerEngineEvents> {
   private volume = 1;
   private playbackRate = 1.0;
   private crossfadeSeconds = 0;
+  private sponsorBlockEnabled = false;
   private activeClient: InnerTubeClientName | null = null;
   private playRequestId = 0;
   private loadedVideoId: string | null = null;
@@ -62,6 +63,7 @@ export class PlayerEngine extends TypedEventEmitter<PlayerEngineEvents> {
       getDuration: () => this.duration,
       getPlaybackRate: () => this.playbackRate,
       getCrossfadeSeconds: () => this.crossfadeSeconds,
+      getSponsorBlockEnabled: () => this.sponsorBlockEnabled,
       onCrossfadeOut: (dur) => this.dspGraph.scheduleEqualPowerFade('out', dur),
       play: (idx, start) => this.play(idx, start),
       seek: (sec) => this.seek(sec),
@@ -125,21 +127,19 @@ export class PlayerEngine extends TypedEventEmitter<PlayerEngineEvents> {
     if (!removed) return;
     this.emit('queueChange', this.getQueue());
 
-    if (nextAction === 'stop') {
-      this.pause();
-      this.emit('trackChange', null, -1);
-    } else if (nextAction === 'playNext') {
-      this.play(nextIndex).catch((err) => this.emitError(err));
-    } else if (nextAction === 'shifted') {
-      this.emit('trackChange', this.getCurrentTrack(), nextIndex);
-    }
+    if (nextAction === 'stop') { this.pause(); this.emit('trackChange', null, -1); }
+    else if (nextAction === 'playNext') this.play(nextIndex).catch((err) => this.emitError(err));
+    else if (nextAction === 'shifted') this.emit('trackChange', this.getCurrentTrack(), nextIndex);
   }
 
-  clearQueue(): void {
-    this.pause();
-    this.queueManager.clear();
-    this.emit('queueChange', []);
-    this.emit('trackChange', null, -1);
+  clearQueue(): void { this.pause(); this.queueManager.clear(); this.emit('queueChange', []); this.emit('trackChange', null, -1); }
+
+  moveQueueItem(fromIndex: number, toIndex: number): void {
+    const prevIdx = this.getCurrentIndex();
+    const { moved, currentIndex } = this.queueManager.moveQueueItem(fromIndex, toIndex);
+    if (!moved) return;
+    this.emit('queueChange', this.getQueue());
+    if (currentIndex !== prevIdx) this.emit('trackChange', this.getCurrentTrack(), currentIndex);
   }
 
   async playTrack(track: Track): Promise<void> {
@@ -231,11 +231,8 @@ export class PlayerEngine extends TypedEventEmitter<PlayerEngineEvents> {
   }
 
   async togglePlay(): Promise<void> {
-    if (this.playbackState === 'playing' || !this.audioDriver.isPaused()) {
-      await this.pause();
-    } else {
-      await this.play();
-    }
+    if (this.playbackState === 'playing' || !this.audioDriver.isPaused()) await this.pause();
+    else await this.play();
   }
 
   async seek(seconds: number): Promise<void> {
@@ -281,12 +278,15 @@ export class PlayerEngine extends TypedEventEmitter<PlayerEngineEvents> {
   getDspGraph(): WebAudioDspGraph { return this.dspGraph; }
   setCrossfadeSeconds(seconds: number): void { this.crossfadeSeconds = Math.max(0, Math.min(12, seconds)); }
   getCrossfadeSeconds(): number { return this.crossfadeSeconds; }
+  setSponsorBlockEnabled(enabled: boolean): void { this.sponsorBlockEnabled = enabled; }
+  getSponsorBlockEnabled(): boolean { return this.sponsorBlockEnabled; }
   setRepeatMode(mode: RepeatMode): void { this.queueManager.setRepeatMode(mode); }
   getRepeatMode(): RepeatMode { return this.queueManager.getRepeatMode(); }
   setShuffle(shuffle: boolean): void { this.queueManager.setShuffle(shuffle); }
   getShuffle(): boolean { return this.queueManager.getShuffle(); }
   search(q: string, c?: InnerTubeClientName): Promise<Track[]> { return this.innerTube.search(q, c); }
   searchCategorized(q: string, c?: InnerTubeClientName): Promise<CategorizedSearchResults> { return this.innerTube.searchCategorized(q, c); }
+  getSearchSuggestions(q: string, c?: InnerTubeClientName) { return this.innerTube.getSearchSuggestions(q, c); }
   getHomeFeed(m?: string, o?: SyntheticShelfOptions): Promise<HomeFeedData> { return this.innerTube.getHomeFeed(m, o); }
   getExploreFeed(): Promise<HomeFeedData> { return this.innerTube.getExploreFeed(); }
   getNextRadio(v: string, p?: string, pr?: string): Promise<NextRadioData> { return this.innerTube.getNextRadio(v, p, 'WEB_REMIX', pr); }

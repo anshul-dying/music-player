@@ -31,6 +31,7 @@ export interface FullPlayerViewProps {
   currentIndex?: number;
   onSelectTrack?: (track: TrackData) => void;
   onReorderQueue?: (newQueue: TrackData[]) => void;
+  onMoveQueueItem?: (fromIndex: number, toIndex: number) => void;
   onRemoveFromQueue?: (trackId: string) => void;
   infiniteRadio?: boolean;
   onToggleInfiniteRadio?: (enabled: boolean) => void;

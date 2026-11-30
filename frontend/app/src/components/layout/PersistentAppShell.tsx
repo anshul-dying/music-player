@@ -66,7 +66,7 @@ export function PersistentAppShell({ children }: PersistentAppShellProps) {
     bufferedPercent, volume, isMuted, queue, isShuffle, repeatMode, infiniteRadio,
     lyrics, isLyricsLoading, related, relatedForVideoId,
     togglePlay, seek, setVolume, toggleMute, next, previous,
-    toggleShuffle, toggleRepeat, toggleInfiniteRadio, initialize, removeFromQueue, play,
+    toggleShuffle, toggleRepeat, toggleInfiniteRadio, initialize, removeFromQueue, moveQueueItem, play,
     playTrack, fetchRelated, queueFilter, setQueueFilter,
   } = usePlayerStore();
   const { playlists, fetchLibrary, toggleLike, isLiked, createPlaylist, addTracksToPlaylist } = useLibraryStore();
@@ -250,6 +250,7 @@ export function PersistentAppShell({ children }: PersistentAppShellProps) {
                 })
               }
               onLikeToggle={handleToggleCurrentLike}
+              onMoveQueueItem={moveQueueItem}
               onSelectTrack={(t) => {
                 const idx = queue.findIndex((x) => (x.id || x.videoId) === t.id);
                 if (idx !== -1) {
