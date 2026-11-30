@@ -17,6 +17,10 @@ export default defineConfig({
       "https://www.youtube.com/*",
       "https://youtube.com/*",
       "https://*.googlevideo.com/*",
+      "https://43.204.82.8.nip.io/*",
+      "http://43.204.82.8.nip.io/*",
+      "http://localhost/*",
+      "http://127.0.0.1/*",
     ],
   },
   hooks: {

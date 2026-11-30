@@ -2,7 +2,7 @@ type Rule = Browser.declarativeNetRequest.Rule;
 type HeaderInfo = Browser.declarativeNetRequest.ModifyHeaderInfo;
 
 const XHR: `${Browser.declarativeNetRequest.ResourceType}`[] = ["xmlhttprequest"];
-const XHR_AND_MEDIA: `${Browser.declarativeNetRequest.ResourceType}`[] = ["xmlhttprequest", "media"];
+const XHR_AND_MEDIA: `${Browser.declarativeNetRequest.ResourceType}`[] = ["xmlhttprequest", "media", "other"];
 
 const set = (header: string, value: string): HeaderInfo => ({ header, operation: "set", value });
 const remove = (header: string): HeaderInfo => ({ header, operation: "remove" });
