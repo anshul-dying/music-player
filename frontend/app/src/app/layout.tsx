@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
+import { GoogleAnalytics } from "@next/third-parties/google";
 import { ThemeProviderClient } from "../components/ThemeProviderClient";
 import { QueryProvider } from "../components/providers/QueryProvider";
 import { PersistentAppShell } from "../components/layout/PersistentAppShell";
@@ -46,6 +47,9 @@ export default function RootLayout({
           </QueryProvider>
         </ThemeProviderClient>
       </body>
+      {process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID && (
+        <GoogleAnalytics gaId={process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID} />
+      )}
     </html>
   );
 }
