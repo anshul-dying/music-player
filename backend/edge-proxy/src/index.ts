@@ -1,5 +1,6 @@
 const DEFAULT_UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const IOS_UA = 'com.google.ios.youtube/20.11.6 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X)';
 
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -53,9 +54,13 @@ async function handleStreamProxy(
 
   const clientParam = (target.searchParams.get('c') || '').toUpperCase();
   const isNativeClient = ['VISIONOS', 'IOS', 'ANDROID', 'ANDROID_MUSIC', 'ANDROID_VR'].includes(clientParam);
+  const userAgent =
+    clientParam === 'IOS'
+      ? IOS_UA
+      : request.headers.get('User-Agent') || DEFAULT_UA;
 
   const upstreamHeaders = new Headers({
-    'User-Agent': request.headers.get('User-Agent') || DEFAULT_UA,
+    'User-Agent': userAgent,
   });
   if (!isNativeClient) {
     upstreamHeaders.set('Origin', 'https://www.youtube.com');
@@ -96,16 +101,29 @@ async function handleInnerTubeProxy(
 
   const targetUrl = `https://music.youtube.com${url.pathname}${url.search}`;
   const contentType = request.headers.get('Content-Type') || 'application/json';
+  const bodyText = await request.text();
+
+  let isIosClient = false;
+  try {
+    const parsed = JSON.parse(bodyText) as { context?: { client?: { clientName?: string } } };
+    isIosClient = parsed?.context?.client?.clientName?.toUpperCase() === 'IOS';
+  } catch {
+    // Non-JSON body; keep default web headers
+  }
+
+  const upstreamHeaders = new Headers({
+    'Content-Type': contentType,
+    'User-Agent': isIosClient ? IOS_UA : request.headers.get('User-Agent') || DEFAULT_UA,
+  });
+  if (!isIosClient) {
+    upstreamHeaders.set('Origin', 'https://music.youtube.com');
+    upstreamHeaders.set('Referer', 'https://music.youtube.com/');
+  }
 
   const upstream = await fetchFn(targetUrl, {
     method: 'POST',
-    headers: {
-      'Content-Type': contentType,
-      Origin: 'https://music.youtube.com',
-      Referer: 'https://music.youtube.com/',
-      'User-Agent': request.headers.get('User-Agent') || DEFAULT_UA,
-    },
-    body: await request.text(),
+    headers: upstreamHeaders,
+    body: bodyText,
   });
 
   const responseHeaders = withCors({

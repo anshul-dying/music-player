@@ -69,7 +69,8 @@ export class InnerTubeClient {
     clientName: InnerTubeClientName = 'VISIONOS'
   ): Promise<PlayerResponse> {
     const context = INNERTUBE_CONTEXTS[clientName];
-    const endpoint = `${this.baseUrl}/youtubei/v1/player?key=${INNERTUBE_PUBLIC_KEY}&prettyPrint=false`;
+    const altParam = clientName === 'IOS' ? '&alt=json' : '';
+    const endpoint = `${this.baseUrl}/youtubei/v1/player?key=${INNERTUBE_PUBLIC_KEY}${altParam}&prettyPrint=false`;
 
     const payload = {
       context,

@@ -105,4 +105,44 @@ describe('Cloudflare Worker handleRequest', () => {
     assert.equal(forwardedBody, JSON.stringify({ videoId: 'dQw4w9WgXcQ' }));
     assert.equal(res.headers.get('Access-Control-Allow-Origin'), '*');
   });
+
+  it('uses iOS User-Agent and omits Origin for iOS client player and stream requests', async () => {
+    let playerUa: string | null = null;
+    let playerOrigin: string | null = null;
+    let streamUa: string | null = null;
+    let streamOrigin: string | null = null;
+
+    const mockFetch: typeof fetch = async (input, init) => {
+      const target = String(input);
+      const h = new Headers(init?.headers);
+      if (target.includes('/youtubei/v1/player')) {
+        playerUa = h.get('User-Agent');
+        playerOrigin = h.get('Origin');
+        return new Response(JSON.stringify({ playabilityStatus: { status: 'OK' } }), { status: 200 });
+      }
+      streamUa = h.get('User-Agent');
+      streamOrigin = h.get('Origin');
+      return new Response('ok', { status: 206 });
+    };
+
+    await handleRequest(
+      new Request('https://worker.example/youtubei/v1/player?key=abc', {
+        method: 'POST',
+        body: JSON.stringify({ videoId: 'eqQRPRcoIYo', context: { client: { clientName: 'iOS' } } }),
+      }),
+      mockFetch
+    );
+    await handleRequest(
+      new Request(
+        `https://worker.example/?url=${encodeURIComponent('https://rr2.googlevideo.com/videoplayback?c=IOS')}`,
+        { method: 'GET' }
+      ),
+      mockFetch
+    );
+
+    assert.ok(playerUa?.startsWith('com.google.ios.youtube/20.11.6'));
+    assert.equal(playerOrigin, null);
+    assert.equal(streamUa, playerUa);
+    assert.equal(streamOrigin, null);
+  });
 });

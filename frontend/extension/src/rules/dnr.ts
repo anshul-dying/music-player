@@ -14,6 +14,8 @@ const CORS_RESPONSE: HeaderInfo[] = [
   set("Access-Control-Allow-Headers", "*"),
 ];
 
+const IOS_USER_AGENT = "com.google.ios.youtube/20.11.6 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X)";
+
 function impersonate(origin: string): HeaderInfo[] {
   return [set("Origin", origin), set("Referer", `${origin}/`), set("X-Origin", origin)];
 }
@@ -137,7 +139,11 @@ export const DNR_RULES: Rule[] = [
     },
     action: {
       type: "modifyHeaders",
-      requestHeaders: [remove("Origin"), remove("Referer")],
+      requestHeaders: [
+        remove("Origin"),
+        remove("Referer"),
+        set("User-Agent", IOS_USER_AGENT),
+      ],
       responseHeaders: CORS_RESPONSE,
     },
   },
@@ -155,6 +161,26 @@ export const DNR_RULES: Rule[] = [
       responseHeaders: CORS_RESPONSE,
     },
   },
+  // 10. iOS InnerTube player requests must carry the matching iOS User-Agent
+  {
+    id: 10,
+    priority: 2,
+    condition: {
+      urlFilter: "||music.youtube.com/youtubei/v1/player*alt=json",
+      resourceTypes: XHR,
+      excludedInitiatorDomains: EXCLUDED_INITIATOR_DOMAINS,
+    },
+    action: {
+      type: "modifyHeaders",
+      requestHeaders: [
+        remove("Origin"),
+        remove("Referer"),
+        remove("X-Origin"),
+        set("User-Agent", IOS_USER_AGENT),
+      ],
+      responseHeaders: CORS_RESPONSE,
+    },
+  },
 ];
 
 export async function registerDnrRules(): Promise<void> {
@@ -165,7 +191,7 @@ export async function registerDnrRules(): Promise<void> {
       removeRuleIds: existingRuleIds,
       addRules: DNR_RULES,
     });
-    console.log("[Music Player Bridge] Declarative Net Request rules active (9 rules)");
+    console.log("[Music Player Bridge] Declarative Net Request rules active (10 rules)");
   } catch (err) {
     console.error("[Music Player Bridge] Failed to update dynamic DNR rules:", err);
   }
