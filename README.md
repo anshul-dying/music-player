@@ -254,6 +254,6 @@ GaneGan is an independent, community-developed client application and is **not**
 
 <h1><a id="license"></a>License</h1>
 
-This project is open-source software licensed under the **[MIT License](https://opensource.org/licenses/MIT)**.
+This project is open-source software licensed under the **[MIT License](./LICENSE)**.
 
 </div>
