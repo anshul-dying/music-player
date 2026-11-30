@@ -1,5 +1,5 @@
 import { NetworkAdapter } from './network';
-import { buildStreamProxyUrl } from './streamProxyUrl';
+import { buildInnerTubeProxyUrl, buildStreamProxyUrl } from './streamProxyUrl';
 import { YouTubeAuthStatus } from '../types';
 import { ExtensionBridgeRequest, ExtensionBridgeResponse } from './extensionTypes';
 import {
@@ -38,12 +38,12 @@ export class WebExtensionAdapter implements NetworkAdapter {
 
   private async fallbackProxyFetch(url: string, init?: RequestInit): Promise<Response> {
     try {
-      const parsed = new URL(url);
-      const cleanPath = parsed.pathname.replace(/^\/youtubei\/v1/, '');
-      const proxiedUrl = `/api/yt${cleanPath}${parsed.search}`;
+      const resolved = buildInnerTubeProxyUrl(url);
       const headers = new Headers(init?.headers);
-      if (!headers.has('x-target-url')) headers.set('x-target-url', url);
-      return await fetch(proxiedUrl, { ...init, headers });
+      if (!resolved.isEdge && !headers.has('x-target-url')) {
+        headers.set('x-target-url', url);
+      }
+      return await fetch(resolved.url, { ...init, headers });
     } catch {
       return await fetch(url, init);
     }

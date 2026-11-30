@@ -1,6 +1,7 @@
 import { afterEach, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildStreamProxyUrl } from '../src/adapters/streamProxyUrl';
+import { buildInnerTubeProxyUrl, buildStreamProxyUrl } from '../src/adapters/streamProxyUrl';
+import { DevProxyAdapter } from '../src/adapters/network';
 import { WebExtensionAdapter } from '../src/adapters/webExtensionAdapter';
 
 const origEdgeEnv = process.env.NEXT_PUBLIC_EDGE_STREAM_PROXY_URL;
@@ -46,5 +47,43 @@ describe('buildStreamProxyUrl', () => {
     const inactiveAdapter = new WebExtensionAdapter();
     (inactiveAdapter as any).isExtensionActive = () => false;
     assert.ok(inactiveAdapter.resolveStreamUrl(raw, 'vid1').includes('/api/yt/stream?url='));
+  });
+});
+
+describe('buildInnerTubeProxyUrl', () => {
+  it('routes InnerTube requests to /api/yt when edge proxy URL is unset', () => {
+    delete process.env.NEXT_PUBLIC_EDGE_STREAM_PROXY_URL;
+    const res = buildInnerTubeProxyUrl('https://music.youtube.com/youtubei/v1/player?key=abc');
+    assert.deepEqual(res, { url: '/api/yt/player?key=abc', isEdge: false });
+  });
+
+  it('routes InnerTube requests to edge worker when NEXT_PUBLIC_EDGE_STREAM_PROXY_URL is set', () => {
+    process.env.NEXT_PUBLIC_EDGE_STREAM_PROXY_URL = 'https://stream-edge.example.workers.dev/';
+    const res = buildInnerTubeProxyUrl('https://music.youtube.com/youtubei/v1/player?key=abc');
+    assert.deepEqual(res, {
+      url: 'https://stream-edge.example.workers.dev/youtubei/v1/player?key=abc',
+      isEdge: true,
+    });
+  });
+
+  it('DevProxyAdapter omits x-target-url when routing via edge worker', async () => {
+    process.env.NEXT_PUBLIC_EDGE_STREAM_PROXY_URL = 'https://stream-edge.example.workers.dev';
+    const origFetch = globalThis.fetch;
+    let capturedUrl = '';
+    let capturedHeaders: Record<string, string> = {};
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      capturedUrl = String(input);
+      capturedHeaders = (init?.headers || {}) as Record<string, string>;
+      return new Response(JSON.stringify({ ok: true }), { status: 200 });
+    }) as typeof fetch;
+
+    try {
+      const adapter = new DevProxyAdapter();
+      await adapter.postJson('https://music.youtube.com/youtubei/v1/search?key=xyz', { query: 'test' });
+      assert.equal(capturedUrl, 'https://stream-edge.example.workers.dev/youtubei/v1/search?key=xyz');
+      assert.equal(capturedHeaders['x-target-url'], undefined);
+    } finally {
+      globalThis.fetch = origFetch;
+    }
   });
 });

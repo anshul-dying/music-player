@@ -1,0 +1,150 @@
+const DEFAULT_UA =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+const CORS_HEADERS: Record<string, string> = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Range, X-Target-Url',
+  'Access-Control-Expose-Headers': 'Content-Length, Content-Range, Accept-Ranges, Content-Type',
+  'Access-Control-Max-Age': '86400',
+};
+
+function withCors(headers: HeadersInit = {}): Headers {
+  const merged = new Headers(headers);
+  for (const [key, value] of Object.entries(CORS_HEADERS)) {
+    merged.set(key, value);
+  }
+  return merged;
+}
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: withCors({ 'Content-Type': 'application/json; charset=utf-8' }),
+  });
+}
+
+export function parseStreamTarget(rawUrl: string | null): URL | null {
+  if (!rawUrl) return null;
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== 'https:') return null;
+    if (parsed.username || parsed.password) return null;
+    if (parsed.port && parsed.port !== '443') return null;
+    const host = parsed.hostname.toLowerCase();
+    if (host !== 'googlevideo.com' && !host.endsWith('.googlevideo.com')) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+async function handleStreamProxy(
+  request: Request,
+  url: URL,
+  fetchFn: typeof fetch
+): Promise<Response> {
+  const target = parseStreamTarget(url.searchParams.get('url'));
+  if (!target) {
+    return jsonResponse({ error: 'Forbidden or invalid stream target URL' }, 403);
+  }
+
+  const upstreamHeaders = new Headers({
+    Origin: 'https://www.youtube.com',
+    Referer: 'https://www.youtube.com/',
+    'User-Agent': request.headers.get('User-Agent') || DEFAULT_UA,
+  });
+
+  const range = request.headers.get('Range');
+  if (range) {
+    upstreamHeaders.set('Range', range);
+  }
+
+  const upstream = await fetchFn(target.toString(), {
+    method: request.method,
+    headers: upstreamHeaders,
+  });
+
+  const responseHeaders = withCors();
+  for (const header of ['Content-Type', 'Content-Length', 'Content-Range', 'Accept-Ranges', 'Cache-Control']) {
+    const val = upstream.headers.get(header);
+    if (val) responseHeaders.set(header, val);
+  }
+
+  return new Response(request.method === 'HEAD' ? null : upstream.body, {
+    status: upstream.status,
+    statusText: upstream.statusText,
+    headers: responseHeaders,
+  });
+}
+
+async function handleInnerTubeProxy(
+  request: Request,
+  url: URL,
+  fetchFn: typeof fetch
+): Promise<Response> {
+  if (url.pathname.includes('..')) {
+    return jsonResponse({ error: 'Invalid path' }, 400);
+  }
+
+  const targetUrl = `https://music.youtube.com${url.pathname}${url.search}`;
+  const contentType = request.headers.get('Content-Type') || 'application/json';
+
+  const upstream = await fetchFn(targetUrl, {
+    method: 'POST',
+    headers: {
+      'Content-Type': contentType,
+      Origin: 'https://music.youtube.com',
+      Referer: 'https://music.youtube.com/',
+      'User-Agent': request.headers.get('User-Agent') || DEFAULT_UA,
+    },
+    body: await request.text(),
+  });
+
+  const responseHeaders = withCors({
+    'Content-Type': upstream.headers.get('Content-Type') || 'application/json; charset=utf-8',
+  });
+
+  return new Response(upstream.body, {
+    status: upstream.status,
+    statusText: upstream.statusText,
+    headers: responseHeaders,
+  });
+}
+
+export async function handleRequest(
+  request: Request,
+  fetchFn: typeof fetch = fetch
+): Promise<Response> {
+  if (request.method === 'OPTIONS') {
+    return new Response(null, { status: 204, headers: withCors() });
+  }
+
+  const url = new URL(request.url);
+
+  if (request.method === 'POST' && url.pathname.startsWith('/youtubei/v1/')) {
+    return handleInnerTubeProxy(request, url, fetchFn);
+  }
+
+  if (
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    (url.pathname === '/' || url.pathname === '/stream')
+  ) {
+    if (url.searchParams.has('url')) {
+      return handleStreamProxy(request, url, fetchFn);
+    }
+    if (url.pathname === '/') {
+      return jsonResponse({ ok: true, service: 'music-player-edge-proxy' });
+    }
+  }
+
+  return jsonResponse({ error: 'Not found' }, 404);
+}
+
+export default {
+  fetch(request: Request): Promise<Response> {
+    return handleRequest(request);
+  },
+};

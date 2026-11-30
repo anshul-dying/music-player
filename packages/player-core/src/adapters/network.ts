@@ -1,5 +1,5 @@
 import { YouTubeAuthStatus } from '../types';
-import { buildStreamProxyUrl } from './streamProxyUrl';
+import { buildInnerTubeProxyUrl, buildStreamProxyUrl } from './streamProxyUrl';
 
 /**
  * Pluggable Network Adapters for InnerTube and streaming transport
@@ -69,45 +69,36 @@ export class DevProxyAdapter implements NetworkAdapter {
     return buildStreamProxyUrl(url, videoId, { proxyBaseUrl: this.proxyBaseUrl });
   }
 
-  private resolveUrl(targetUrl: string): string {
-    try {
-      const parsed = new URL(targetUrl);
-      if (parsed.pathname.startsWith(this.proxyBaseUrl)) {
-        return targetUrl;
-      }
-      const cleanPath = parsed.pathname.replace(/^\/youtubei\/v1/, '');
-      const search = parsed.search;
-      return `${this.proxyBaseUrl}${cleanPath}${search}`;
-    } catch {
-      if (targetUrl.startsWith(this.proxyBaseUrl)) {
-        return targetUrl;
-      }
-      return targetUrl;
-    }
+  private resolveTarget(targetUrl: string): { url: string; isEdge: boolean } {
+    return buildInnerTubeProxyUrl(targetUrl, { proxyBaseUrl: this.proxyBaseUrl });
   }
 
   async fetch(url: string, init?: RequestInit): Promise<Response> {
-    const proxiedUrl = this.resolveUrl(url);
+    const resolved = this.resolveTarget(url);
     const headers = new Headers(init?.headers);
-    if (!headers.has('x-target-url')) {
+    if (!resolved.isEdge && !headers.has('x-target-url')) {
       headers.set('x-target-url', url);
     }
 
-    return fetch(proxiedUrl, {
+    return fetch(resolved.url, {
       ...init,
       headers,
     });
   }
 
   async postJson<T = any>(url: string, body: any, headers: Record<string, string> = {}): Promise<T> {
-    const proxiedUrl = this.resolveUrl(url);
-    const response = await fetch(proxiedUrl, {
+    const resolved = this.resolveTarget(url);
+    const requestHeaders: Record<string, string> = {
+      'Content-Type': 'text/plain',
+      ...headers,
+    };
+    if (!resolved.isEdge) {
+      requestHeaders['x-target-url'] = url;
+    }
+
+    const response = await fetch(resolved.url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'text/plain',
-        'x-target-url': url,
-        ...headers,
-      },
+      headers: requestHeaders,
       body: typeof body === 'string' ? body : JSON.stringify(body),
     });
 
