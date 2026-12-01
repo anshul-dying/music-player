@@ -20,6 +20,8 @@ function impersonate(origin: string): HeaderInfo[] {
   return [set("Origin", origin), set("Referer", `${origin}/`), set("X-Origin", origin)];
 }
 
+import { extensionLogger } from "../observability/telemetry";
+
 export const EXCLUDED_INITIATOR_DOMAINS = [
   "youtube.com",
   "music.youtube.com",
@@ -191,8 +193,11 @@ export async function registerDnrRules(): Promise<void> {
       removeRuleIds: existingRuleIds,
       addRules: DNR_RULES,
     });
-    console.log("[Music Player Bridge] Declarative Net Request rules active (10 rules)");
+    extensionLogger.info(
+      { ruleCount: DNR_RULES.length },
+      "Declarative Net Request rules active",
+    );
   } catch (err) {
-    console.error("[Music Player Bridge] Failed to update dynamic DNR rules:", err);
+    extensionLogger.error({ err }, "Failed to update dynamic DNR rules");
   }
 }
