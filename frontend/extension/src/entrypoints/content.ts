@@ -1,3 +1,4 @@
+import { initExtensionTelemetry } from "../observability/telemetry";
 import { APP_ORIGINS } from "../security/appOrigins";
 import { toMatchPatterns } from "../security/origins";
 
@@ -5,6 +6,8 @@ export default defineContentScript({
   matches: toMatchPatterns(APP_ORIGINS),
   runAt: "document_start",
   main() {
+    const { logger, reporter } = initExtensionTelemetry("content");
+
     // Set property on window in extension context
     (window as any).__MP_EXTENSION_ACTIVE__ = true;
 
@@ -49,6 +52,8 @@ export default defineContentScript({
             "*"
           );
         } catch (err: any) {
+          logger.error({ err, requestId, type: "MP_EXT_FETCH_REQUEST" }, "Extension fetch bridge failed");
+          reporter.captureException(err, { source: "extension", requestId, route: "MP_EXT_FETCH_REQUEST" });
           window.postMessage(
             {
               type: "MP_EXT_FETCH_RESPONSE",
@@ -84,6 +89,8 @@ export default defineContentScript({
             "*"
           );
         } catch (err: any) {
+          logger.error({ err, requestId, type }, "Extension message bridge failed");
+          reporter.captureException(err, { source: "extension", requestId, route: type });
           window.postMessage(
             {
               type: `${type}_RESPONSE`,
@@ -96,8 +103,6 @@ export default defineContentScript({
       }
     });
 
-    console.log(
-      "[Music Player Bridge] Content script loaded, __MP_EXTENSION_ACTIVE__ = true"
-    );
+    logger.info({ active: true }, "Content script loaded");
   },
 });
