@@ -10,6 +10,27 @@ import { buildSabrFormat, createFormatKey } from 'googlevideo/utils';
 import type { CacheManager, RequestMetadataManager } from 'googlevideo/utils';
 import { SabrStreamConfig, ShakaPlayerInstance } from './types';
 import { mintPoToken } from '../innertube/poToken';
+import { isExtensionActive } from '../adapters/webExtensionAdapter';
+import { buildStreamProxyUrl } from '../adapters/streamProxyUrl';
+
+function maybeProxyStreamUrl(url: string): string {
+  if (isExtensionActive()) return url;
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    if (host === 'googlevideo.com' || host.endsWith('.googlevideo.com')) {
+      return buildStreamProxyUrl(url);
+    }
+  } catch {}
+  return url;
+}
+
+function unwrapProxyStreamUrl(url: string): string {
+  try {
+    const inner = new URL(url, 'http://localhost').searchParams.get('url');
+    if (inner && inner.startsWith('https://')) return inner;
+  } catch {}
+  return url;
+}
 
 // Lazy loader for shaka-player ensuring SSR/Node compatibility
 let shakaModulePromise: Promise<any> | null = null;
@@ -165,7 +186,7 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
       try {
         const modified = await this.requestInterceptor(playerReq);
         if (modified) {
-          request.uris = [modified.url];
+          request.uris = [maybeProxyStreamUrl(modified.url)];
           request.method = modified.method;
           request.headers = modified.headers;
           if (modified.body !== undefined) {
@@ -181,8 +202,9 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
     netEngine.registerResponseFilter(async (type: any, response: any, _context?: any) => {
       if (!this.responseInterceptor) return;
 
-      const uri = response.uri || (response as any).originalUri;
-      if (!uri) return;
+      const rawUri = response.uri || (response as any).originalUri;
+      if (!rawUri) return;
+      const uri = unwrapProxyStreamUrl(rawUri);
 
       const metadata = this.requestMetadataManager?.getRequestMetadata(uri, false);
       if (!metadata) return;
@@ -214,7 +236,7 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
         headers: response.headers || {},
         data: response.data,
         makeRequest: async (followupUrl: string, followupHeaders: Record<string, string>) => {
-          const res = await fetch(followupUrl, { headers: followupHeaders });
+          const res = await fetch(maybeProxyStreamUrl(followupUrl), { headers: followupHeaders });
           const buf = await res.arrayBuffer();
           const respHeaders: Record<string, string> = {};
           res.headers.forEach((v, k) => {

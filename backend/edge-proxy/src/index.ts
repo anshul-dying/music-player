@@ -71,10 +71,15 @@ async function handleStreamProxy(
   if (range) {
     upstreamHeaders.set('Range', range);
   }
+  const contentType = request.headers.get('Content-Type');
+  if (contentType && request.method === 'POST') {
+    upstreamHeaders.set('Content-Type', contentType);
+  }
 
   const upstream = await fetchFn(target.toString(), {
     method: request.method,
     headers: upstreamHeaders,
+    body: request.method === 'POST' ? await request.arrayBuffer() : undefined,
   });
 
   const responseHeaders = withCors();
@@ -152,7 +157,7 @@ export async function handleRequest(
   }
 
   if (
-    (request.method === 'GET' || request.method === 'HEAD') &&
+    (request.method === 'GET' || request.method === 'HEAD' || request.method === 'POST') &&
     (url.pathname === '/' || url.pathname === '/stream')
   ) {
     if (url.searchParams.has('url')) {

@@ -140,6 +140,51 @@ export async function HEAD(req: NextRequest) {
   return handle(req, 'HEAD');
 }
 
+export async function POST(req: NextRequest) {
+  const guard = checkStreamAccess(req);
+  if (!guard.ok) {
+    return new NextResponse(guard.message, { status: guard.status, headers: guard.headers });
+  }
+  try {
+    const target = parseStreamTarget(req.nextUrl.searchParams.get('url'));
+    if (!target.ok) {
+      return new NextResponse(target.message, { status: target.status });
+    }
+    const clientParam = target.url.searchParams.get('c') || '';
+    const headers = new Headers(getBaseHeaders(clientParam));
+    const ct = req.headers.get('content-type');
+    if (ct) headers.set('content-type', ct);
+    const body = await req.arrayBuffer();
+    const upstreamRes = await fetchFollowingRedirects(target.url.href, {
+      method: 'POST',
+      headers,
+      body,
+      signal: req.signal,
+    });
+    if (!upstreamRes.ok) {
+      await upstreamRes.body?.cancel();
+      return new NextResponse(`Upstream streaming error: HTTP ${upstreamRes.status}`, {
+        status: upstreamRes.status,
+        headers: STREAM_CORS_HEADERS,
+      });
+    }
+    const respHeaders = new Headers(STREAM_CORS_HEADERS);
+    const respCt = upstreamRes.headers.get('content-type');
+    if (respCt) respHeaders.set('content-type', respCt);
+    return new NextResponse(upstreamRes.body, { status: upstreamRes.status, headers: respHeaders });
+  } catch (error: any) {
+    if (error instanceof UpstreamError) {
+      return new NextResponse(error.message, { status: error.status, headers: STREAM_CORS_HEADERS });
+    }
+    return new NextResponse(`Streaming error: ${error?.message || error}`, {
+      status: 500,
+      headers: STREAM_CORS_HEADERS,
+    });
+  } finally {
+    guard.release();
+  }
+}
+
 export async function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: STREAM_CORS_HEADERS });
 }
