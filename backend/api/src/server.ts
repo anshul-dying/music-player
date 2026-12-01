@@ -3,9 +3,12 @@ import Fastify, { type FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
 import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
+import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { registerProcessHooks, runWithContext } from "@mp/observability/node";
 import { auth, trustedOrigins } from "./auth.js";
 import { errorHandler } from "./errorHandler.js";
+import { logger, toFastifyLogger } from "./logger.js";
 import { playlistsRoutes } from "./routes/playlists.js";
 import { likesRoutes } from "./routes/likes.js";
 import { historyRoutes } from "./routes/history.js";
@@ -14,6 +17,7 @@ import { importRoutes } from "./routes/import.js";
 import { spotifyAuthRoutes } from "./routes/spotifyAuth.js";
 import { accountRoutes } from "./routes/account.js";
 import { profileRoutes } from "./routes/profile.js";
+import { telemetryRoutes } from "./routes/telemetry.js";
 import {
   createCredentialRateLimiter,
   getRateLimitPluginOptions,
@@ -31,9 +35,26 @@ export interface BuildServerOptions {
 
 export async function buildServer(opts?: BuildServerOptions): Promise<FastifyInstance> {
   const isTest = process.env.NODE_ENV === "test";
+  const loggerEnabled = opts?.logger ?? !isTest;
   const app = Fastify({
-    logger: opts?.logger ?? (isTest ? false : true),
+    ...(loggerEnabled ? { loggerInstance: toFastifyLogger(logger) } : { logger: false }),
     trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
+    genReqId: (req) => {
+      const incoming = req.headers["x-request-id"];
+      if (typeof incoming === "string" && incoming.trim().length > 0) {
+        return incoming.trim().slice(0, 128);
+      }
+      return randomUUID();
+    },
+  });
+
+  app.addHook("onRequest", (req, reply, done) => {
+    const requestId = typeof req.id === "string" && req.id ? req.id : randomUUID();
+    reply.header("x-request-id", requestId);
+    const path = req.raw.url?.split("?")[0] ?? req.url;
+    runWithContext({ requestId, method: req.method, path }, () => {
+      done();
+    });
   });
 
   await app.register(cors, {
@@ -61,6 +82,7 @@ export async function buildServer(opts?: BuildServerOptions): Promise<FastifyIns
     // Better Auth keys its own limiter on X-Forwarded-For and only accepts a
     // single value, so hand it the address Fastify resolved through trustProxy.
     req.raw.headers["x-forwarded-for"] = req.ip;
+    reply.raw.setHeader("x-request-id", String(req.id));
     reply.hijack();
     toNodeHandler(auth)(req.raw, reply.raw);
   });
@@ -77,6 +99,7 @@ export async function buildServer(opts?: BuildServerOptions): Promise<FastifyIns
   await app.register(spotifyAuthRoutes, { prefix: "/api/auth/spotify" });
   await app.register(accountRoutes, { prefix: "/api/account" });
   await app.register(profileRoutes, { prefix: "/api/profile" });
+  await app.register(telemetryRoutes, { prefix: "/api/telemetry" });
 
   app.addHook("onClose", async () => {
     await closeImportQueue();
@@ -97,6 +120,12 @@ const isMain =
 if (isMain) {
   void (async () => {
     const app = await buildServer();
+    registerProcessHooks({
+      logger,
+      onShutdown: async () => {
+        await app.close();
+      },
+    });
     const port = Number(process.env.PORT ?? 4000);
     await app.listen({ port, host: "0.0.0.0" });
     app.log.info(`api listening on :${port}`);

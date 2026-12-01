@@ -1,12 +1,10 @@
 import { z } from "zod";
-
-/** Error codes the API returned before schemas existed; clients may match on them. */
-const LEGACY_CODES = new Set([
-  "name_required",
-  "tracks_required",
-  "videoId_required",
-  "title_artist_required",
-]);
+import {
+  ErrorCode,
+  LEGACY_ERROR_CODES,
+  ValidationError,
+  serializeError,
+} from "@mp/observability";
 
 const MAX_MS_PLAYED = 24 * 60 * 60 * 1000;
 
@@ -73,19 +71,24 @@ export const importBody = z.object({
   playlistUrl: z.string().trim().max(500).optional(),
 });
 
-export class InvalidRequestError extends Error {
-  readonly statusCode = 400;
-
+export class InvalidRequestError extends ValidationError {
   constructor(readonly error: z.ZodError) {
-    super("invalid_request");
+    const first = error.issues[0];
+    const code =
+      first && LEGACY_ERROR_CODES.has(first.message)
+        ? first.message
+        : ErrorCode.invalid_request;
+    super("invalid_request", {
+      code,
+      issues: error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+    });
   }
 
-  toBody() {
-    const first = this.error.issues[0];
+  toBody(requestId?: string) {
+    const envelope = serializeError(this, { requestId });
     return {
-      statusCode: this.statusCode,
-      error: first && LEGACY_CODES.has(first.message) ? first.message : "invalid_request",
-      issues: this.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+      ...envelope,
+      error: LEGACY_ERROR_CODES.has(this.code) ? this.code : "invalid_request",
     };
   }
 }

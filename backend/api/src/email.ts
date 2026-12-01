@@ -1,3 +1,5 @@
+import { logger } from "./logger.js";
+
 export interface TransactionalEmail {
   to: string;
   subject: string;
@@ -29,7 +31,7 @@ export async function sendTransactionalEmail(email: TransactionalEmail): Promise
   const from = process.env.EMAIL_FROM?.trim() || "GaneGan <onboarding@resend.dev>";
 
   if (!apiKey) {
-    console.info(`[auth-email] to=${email.to} subject="${email.subject}"\n${email.text}`);
+    logger.info({ to: email.to, subject: email.subject }, "[auth-email] dev-only email");
     return;
   }
 
@@ -50,7 +52,7 @@ export async function sendTransactionalEmail(email: TransactionalEmail): Promise
 
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    console.error(`[auth-email] Resend failed HTTP ${res.status}: ${body}`);
-    console.info(`[auth-email] dev-fallback to=${email.to} subject="${email.subject}"\n${email.text}`);
+    logger.error({ status: res.status, body }, "[auth-email] Resend failed");
+    logger.info({ to: email.to, subject: email.subject }, "[auth-email] dev-fallback");
   }
 }

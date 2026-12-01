@@ -6,6 +6,7 @@ export interface SpotifyImportJobData {
   kind: "liked_songs" | "playlists";
   playlistIds?: string[];
   playlistUrl?: string;
+  requestId?: string;
 }
 
 let importQueue: Queue<SpotifyImportJobData> | null = null;
