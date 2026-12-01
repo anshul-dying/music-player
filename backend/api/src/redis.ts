@@ -1,4 +1,5 @@
 import { Redis } from "ioredis";
+import { logger } from "./logger.js";
 
 let redisClient: Redis | null = null;
 
@@ -19,7 +20,7 @@ export function getRedisClient(): Redis | null {
     });
 
     client.on("error", (err) => {
-      console.error("[redis] Connection error:", err.message);
+      logger.error({ err: err.message }, "[redis] Connection error");
     });
 
     redisClient = client;

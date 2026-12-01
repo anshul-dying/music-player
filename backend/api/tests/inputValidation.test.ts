@@ -171,7 +171,12 @@ describe("API input validation", () => {
     it("answers unexpected database errors with a generic 500", async () => {
       const res = await app.inject({ method: "GET", url: "/__boom" });
       assert.equal(res.statusCode, 500);
-      assert.deepEqual(JSON.parse(res.body), { statusCode: 500, error: "Internal Server Error" });
+      const body = JSON.parse(res.body);
+      assert.equal(body.statusCode, 500);
+      assert.equal(body.error, "Internal Server Error");
+      assert.equal(body.code, "INTERNAL_ERROR");
+      assert.equal(body.message, "Internal Server Error");
+      assert.equal(typeof body.requestId, "string");
       assert.ok(!res.body.includes("Failed query"));
       assert.ok(!res.body.includes("table_that_does_not_exist"));
     });
@@ -192,11 +197,12 @@ describe("API input validation", () => {
     it("still answers 401 for unauthenticated requests", async () => {
       const res = await app.inject({ method: "GET", url: "/api/playlists" });
       assert.equal(res.statusCode, 401);
-      assert.deepEqual(JSON.parse(res.body), {
-        statusCode: 401,
-        error: "Unauthorized",
-        message: "unauthorized",
-      });
+      const body = JSON.parse(res.body);
+      assert.equal(body.statusCode, 401);
+      assert.equal(body.error, "Unauthorized");
+      assert.equal(body.code, "UNAUTHORIZED");
+      assert.equal(body.message, "unauthorized");
+      assert.equal(typeof body.requestId, "string");
     });
   });
 });

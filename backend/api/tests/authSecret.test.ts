@@ -1,6 +1,7 @@
 import { describe, it, mock } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolveAuthSecret } from '../src/authSecret.js';
+import { logger } from '../src/logger.js';
 
 const STRONG_SECRET = 'k3J9xQ2mZpL7vR4tY8wN5bC1dF6gH0sA';
 
@@ -43,7 +44,7 @@ describe('resolveAuthSecret', () => {
 
   describe('development and test', () => {
     it('returns the configured secret without warning', () => {
-      const warn = mock.method(console, 'warn', () => {});
+      const warn = mock.method(logger, 'warn', () => {});
       try {
         const env = { NODE_ENV: 'development', BETTER_AUTH_SECRET: 'short-but-allowed-locally' };
         assert.equal(resolveAuthSecret(env), 'short-but-allowed-locally');
@@ -54,7 +55,7 @@ describe('resolveAuthSecret', () => {
     });
 
     it('falls back to the dev secret and warns once outside tests', () => {
-      const warn = mock.method(console, 'warn', () => {});
+      const warn = mock.method(logger, 'warn', () => {});
       try {
         const secret = resolveAuthSecret({ NODE_ENV: 'development' });
         assert.ok(secret.length >= 32);
@@ -65,7 +66,7 @@ describe('resolveAuthSecret', () => {
     });
 
     it('treats an empty secret as missing', () => {
-      const warn = mock.method(console, 'warn', () => {});
+      const warn = mock.method(logger, 'warn', () => {});
       try {
         const secret = resolveAuthSecret({ NODE_ENV: 'development', BETTER_AUTH_SECRET: '' });
         assert.ok(secret.length >= 32);
@@ -76,7 +77,7 @@ describe('resolveAuthSecret', () => {
     });
 
     it('falls back silently in the test environment', () => {
-      const warn = mock.method(console, 'warn', () => {});
+      const warn = mock.method(logger, 'warn', () => {});
       try {
         const secret = resolveAuthSecret({ NODE_ENV: 'test' });
         assert.ok(secret.length >= 32);

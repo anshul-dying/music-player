@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { getDb, schema } from '@mp/db';
 import { createCache, type Cache } from '../cache.js';
+import { logger } from '../logger.js';
 import type { LyricsProvider, LyricsQuery, LyricsResult, LyricLine } from './types.js';
 import { sanitizeTrackMetadata } from './sanitizer.js';
 import { LrclibProvider } from './providers/lrclib.js';
@@ -47,7 +48,7 @@ export class LyricsManager {
     try {
       return await this.metadataResolver.resolve(videoId);
     } catch (err) {
-      console.warn('[lyrics-manager] Metadata lookup error:', err);
+      logger.warn({ err }, '[lyrics-manager] Metadata lookup error');
       return null;
     }
   }
@@ -79,7 +80,7 @@ export class LyricsManager {
         };
       }
     } catch (err) {
-      console.warn('[lyrics-manager] Cache get error:', err);
+      logger.warn({ err }, '[lyrics-manager] Cache get error');
     }
 
     // 2. Check Postgres DB
@@ -107,7 +108,7 @@ export class LyricsManager {
         }
       }
     } catch (err) {
-      console.warn('[lyrics-manager] DB fetch error:', err);
+      logger.warn({ err }, '[lyrics-manager] DB fetch error');
     }
 
     // 3. Sanitize Query for Providers. Client supplied title/artist are only a
@@ -140,7 +141,7 @@ export class LyricsManager {
         }
       } catch (err) {
         failedProviders++;
-        console.warn(`[lyrics-manager] Provider ${provider.name} failed:`, err);
+        logger.warn({ err, provider: provider.name }, '[lyrics-manager] Provider failed');
       }
     }
 
@@ -189,7 +190,7 @@ export class LyricsManager {
             });
         }
       } catch (err) {
-        console.warn('[lyrics-manager] DB persist error:', err);
+        logger.warn({ err }, '[lyrics-manager] DB persist error');
       }
     }
 
@@ -197,7 +198,7 @@ export class LyricsManager {
       const ttl = lyricsResult.source === 'none' ? NEGATIVE_CACHE_TTL_SECONDS : this.cacheTtl;
       await this.cache.set(cacheKey, JSON.stringify(lyricsResult), ttl);
     } catch (err) {
-      console.warn('[lyrics-manager] Cache set error:', err);
+      logger.warn({ err }, '[lyrics-manager] Cache set error');
     }
 
     return lyricsResult;

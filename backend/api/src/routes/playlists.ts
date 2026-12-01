@@ -2,6 +2,8 @@ import type { FastifyPluginAsync } from "fastify";
 import { auth } from "../auth.js";
 import { getDb, schema } from "@mp/db";
 import { eq, desc, and, sql, gte, inArray } from "drizzle-orm";
+import { AuthError } from "@mp/observability";
+import { setContextValue } from "@mp/observability/node";
 import {
   addTracksBody,
   createPlaylistBody,
@@ -13,10 +15,9 @@ import {
 export const requireUser = async (req: any): Promise<string> => {
   const session = await auth.api.getSession({ headers: req.headers });
   if (!session?.user) {
-    const err = new Error("unauthorized") as Error & { statusCode?: number };
-    err.statusCode = 401;
-    throw err;
+    throw new AuthError("unauthorized");
   }
+  setContextValue("userId", session.user.id);
   return session.user.id;
 };
 

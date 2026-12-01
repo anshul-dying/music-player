@@ -2,6 +2,7 @@ import type { FastifyPluginAsync } from "fastify";
 import { getDb, schema } from "@mp/db";
 import { eq } from "drizzle-orm";
 import { Redis } from "ioredis";
+import { getRequestId } from "@mp/observability/node";
 import { requireUser } from "./playlists.js";
 import { importRateLimitConfig } from "../rateLimit.js";
 import { idParams, importBody, parseRequest } from "./schemas.js";
@@ -75,6 +76,7 @@ export const importRoutes: FastifyPluginAsync = async (app) => {
           kind: effectiveKind,
           playlistIds,
           playlistUrl,
+          requestId: getRequestId(),
         });
       } catch (err) {
         await db

@@ -1,3 +1,5 @@
+import { logger } from "./logger.js";
+
 const DEV_SECRET = "mp-dev-secret-key-at-least-32-chars-long";
 const MIN_SECRET_LENGTH = 32;
 
@@ -22,7 +24,7 @@ export function resolveAuthSecret(env: NodeJS.ProcessEnv = process.env): string 
   if (secret) return secret;
 
   if (env.NODE_ENV !== "test") {
-    console.warn("[auth] BETTER_AUTH_SECRET is not set, using the insecure development secret");
+    logger.warn("[auth] BETTER_AUTH_SECRET is not set, using the insecure development secret");
   }
   return DEV_SECRET;
 }
