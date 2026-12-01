@@ -5,6 +5,7 @@ import { ThemeProviderClient } from "../components/ThemeProviderClient";
 import { QueryProvider } from "../components/providers/QueryProvider";
 import { PersistentAppShell } from "../components/layout/PersistentAppShell";
 import { PwaRegister } from "../components/PwaRegister";
+import { ErrorBoundary } from "../components/ErrorBoundary";
 import "./globals.css";
 import "katex/dist/katex.min.css";
 
@@ -41,7 +42,7 @@ export default function RootLayout({
             <PwaRegister />
             <Suspense fallback={null}>
               <PersistentAppShell>
-                {children}
+                <ErrorBoundary>{children}</ErrorBoundary>
               </PersistentAppShell>
             </Suspense>
           </QueryProvider>

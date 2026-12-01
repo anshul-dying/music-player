@@ -7,6 +7,7 @@ import {
   WebExtensionAdapter,
   InnerTubeClient,
 } from '@mp/player-core';
+import { getWebLogger } from '../lib/telemetry';
 import {
   likeTrackApi,
   createPlaylistApi,
@@ -154,7 +155,7 @@ export const useYouTubeAuthStore = create<YouTubeAuthState>((set, get) => ({
           .catch(() => {});
       }
     } catch (err) {
-      console.warn('[youtubeAuthStore] checkStatus failed:', err);
+      getWebLogger().warn({ err }, 'youtubeAuthStore checkStatus failed');
       set({
         isExtensionInstalled: false,
         isYouTubeAuthenticated: false,
@@ -178,7 +179,7 @@ export const useYouTubeAuthStore = create<YouTubeAuthState>((set, get) => ({
         try {
           likedTracks = await (client as any).getLikedVideos();
         } catch (err) {
-          console.warn('[youtubeAuthStore] getLikedVideos error:', err);
+          getWebLogger().warn({ err }, 'youtubeAuthStore getLikedVideos error');
         }
       }
 
@@ -186,7 +187,7 @@ export const useYouTubeAuthStore = create<YouTubeAuthState>((set, get) => ({
         try {
           playlists = await (client as any).getLibraryPlaylists();
         } catch (err) {
-          console.warn('[youtubeAuthStore] getLibraryPlaylists error:', err);
+          getWebLogger().warn({ err }, 'youtubeAuthStore getLibraryPlaylists error');
         }
       }
 
@@ -230,10 +231,10 @@ export const useYouTubeAuthStore = create<YouTubeAuthState>((set, get) => ({
         // Re-fetch library data so all screens display the persisted data
         await useLibraryStore.getState().fetchLibrary();
       } catch (persistErr) {
-        console.warn('[youtubeAuthStore] Persistence to backend DB error:', persistErr);
+        getWebLogger().warn({ err: persistErr }, 'youtubeAuthStore persistence to backend DB error');
       }
     } catch (err) {
-      console.warn('[youtubeAuthStore] syncLibrary failed:', err);
+      getWebLogger().warn({ err }, 'youtubeAuthStore syncLibrary failed');
     } finally {
       set({ isSyncing: false });
     }

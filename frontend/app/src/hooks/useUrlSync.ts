@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { usePlayerStore, Track } from '../stores/playerStore';
+import { getWebLogger } from '../lib/telemetry';
 
 export interface UseUrlSyncOptions {
   isFullPlayerOpen?: boolean;
@@ -56,7 +57,7 @@ export function useUrlSync({ setIsFullPlayerOpen }: UseUrlSyncOptions): void {
       playTrack(initialTrack).catch((err) => {
         // Handle browser autoplay policy (NotAllowedError) gracefully:
         // Stream is cued and ready, user clicks play once to start audio
-        console.warn('[useUrlSync] Autoplay blocked by browser policy on cold load:', err?.message);
+        getWebLogger().warn({ err: err?.message }, 'Autoplay blocked by browser policy on cold load');
       });
     }
   }, [pathname, searchParams, isInitialized, initialize, playTrack, setIsFullPlayerOpen]);

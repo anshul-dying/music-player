@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import { type Track, WebExtensionAdapter, InnerTubeClient } from '@mp/player-core';
 import { useYouTubeAuthStore } from './youtubeAuthStore';
+import { getWebLogger } from '../lib/telemetry';
 import {
   type Playlist,
   type PlayHistoryItem,
@@ -42,7 +43,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
         history: data.history,
       });
     } catch (err) {
-      console.warn('Failed to fetch library:', err);
+      getWebLogger().warn({ err }, 'Failed to fetch library');
     } finally {
       set({ isLoading: false });
     }
@@ -92,7 +93,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           }
         }
       } catch (err) {
-        console.warn('Failed to unlike track:', err);
+        getWebLogger().warn({ err }, 'Failed to unlike track');
         const rollbackIds = new Set(get().likedVideoIds);
         rollbackIds.add(vid);
         set({ likedVideoIds: rollbackIds, likedTracks: currentTracks });
@@ -117,7 +118,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
           }
         }
       } catch (err) {
-        console.warn('Failed to like track:', err);
+        getWebLogger().warn({ err }, 'Failed to like track');
         const rollbackIds = new Set(get().likedVideoIds);
         rollbackIds.delete(vid);
         set({ likedVideoIds: rollbackIds, likedTracks: currentTracks });

@@ -14,6 +14,7 @@ import type { ProfileStatsRange, ProfileStatsResponse } from '@mp/api-contract';
 import { LogIn, User } from 'lucide-react';
 import { useAuthStore } from '../../stores/authStore';
 import { useYouTubeAuthStore } from '../../stores/youtubeAuthStore';
+import { apiFetchOrThrow } from '../../lib/apiClient';
 import { ProfileHeader } from './components/ProfileHeader';
 import { ProfileAnalyticsSection } from './components/ProfileAnalyticsSection';
 import { ProfileLeaderboards } from './components/ProfileLeaderboards';
@@ -55,11 +56,8 @@ export default function ProfilePage() {
     setLoading(true);
     setError(null);
 
-    fetch(`/api/profile/stats?range=${range}`, { credentials: 'include' })
-      .then(async (res) => {
-        if (!res.ok) throw new Error(`Failed to load profile stats (${res.status})`);
-        return (await res.json()) as ProfileStatsResponse;
-      })
+    apiFetchOrThrow(`/api/profile/stats?range=${range}`)
+      .then(async (res) => (await res.json()) as ProfileStatsResponse)
       .then((data) => {
         if (!cancelled) setStats(data);
       })

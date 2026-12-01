@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback, Suspense, useTransition } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
+import { getWebLogger } from '../../lib/telemetry';
 import {
   Box,
   Button,
@@ -78,7 +79,7 @@ function SearchContent() {
         }
       }
     } catch (err) {
-      console.error('Play error:', err);
+      getWebLogger().error({ err }, 'Play error');
     }
   };
 

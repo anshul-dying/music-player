@@ -4,6 +4,7 @@ import {
   AudioPlaybackState,
   SabrStreamConfig,
 } from './types';
+import { getPlayerLogger } from '../logger';
 
 export class HtmlAudioDriver implements AudioDriver {
   readonly name = 'html-audio';
@@ -219,7 +220,7 @@ export class HtmlAudioDriver implements AudioDriver {
         try {
           (handler as any)(...args);
         } catch (e) {
-          console.error(`[HtmlAudioDriver] Error in event listener for ${event}:`, e);
+          getPlayerLogger().error({ driver: 'html-audio', event, err: e }, 'Error in audio event listener');
         }
       }
     }

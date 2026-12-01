@@ -8,6 +8,7 @@ import {
 } from 'googlevideo/sabr-streaming-adapter';
 import { buildSabrFormat, createFormatKey } from 'googlevideo/utils';
 import type { CacheManager, RequestMetadataManager } from 'googlevideo/utils';
+import { getPlayerLogger } from '../logger';
 import { SabrStreamConfig, ShakaPlayerInstance } from './types';
 import { mintPoToken } from '../innertube/poToken';
 import { isExtensionActive } from '../adapters/webExtensionAdapter';
@@ -179,7 +180,7 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
         (this.sabrAdapter as any)?.streamingURL;
 
       if (!streamingUrl) {
-        console.warn('[ShakaPlayerAdapter] Server ABR URL not set, skipping SABR request interceptor');
+        getPlayerLogger().warn('Server ABR URL not set, skipping SABR request interceptor');
         return;
       }
 
@@ -194,7 +195,7 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
           }
         }
       } catch (err) {
-        console.error('[ShakaPlayerAdapter] Error in SABR request interceptor:', err);
+        getPlayerLogger().error({ err }, 'Error in SABR request interceptor');
       }
     });
 
@@ -226,7 +227,7 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
             );
           }
         } catch (umpErr) {
-          console.error('[ShakaPlayerAdapter] Error processing UMP chunk:', umpErr);
+          getPlayerLogger().error({ err: umpErr }, 'Error processing UMP chunk');
         }
       }
 
@@ -257,7 +258,7 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
           response.data = modified.data;
         }
       } catch (respErr) {
-        console.error('[ShakaPlayerAdapter] Error in SABR response interceptor:', respErr);
+        getPlayerLogger().error({ err: respErr }, 'Error in SABR response interceptor');
       }
     });
   }

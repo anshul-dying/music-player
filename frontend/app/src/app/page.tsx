@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { getWebLogger } from '../lib/telemetry';
 import {
   AmbientAura,
   Flex,
@@ -96,7 +97,7 @@ export default function HomePage() {
         }
       }
     } catch (err) {
-      console.error('Playback error:', err);
+      getWebLogger().error({ err }, 'Playback error');
     }
   };
 

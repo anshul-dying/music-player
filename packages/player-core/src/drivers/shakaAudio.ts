@@ -7,6 +7,7 @@ import {
   ShakaPlayerInstance,
 } from './types';
 import { applySabrConfig, getShaka, ShakaPlayerAdapter } from './sabrUtils';
+import { getPlayerLogger } from '../logger';
 import {
   attachShakaEventListeners,
   detachShakaEventListeners,
@@ -254,7 +255,7 @@ export class ShakaMseAudioDriver implements AudioDriver {
         try {
           (handler as any)(...args);
         } catch (e) {
-          console.error(`[ShakaMseAudioDriver] Error in event listener for ${event}:`, e);
+          getPlayerLogger().error({ driver: 'shaka-mse', event, err: e }, 'Error in audio event listener');
         }
       }
     }

@@ -4,6 +4,7 @@ import {
   RepeatMode,
 } from '@mp/player-core';
 import { type LyricsResponse } from '@mp/api-contract';
+import { getWebLogger } from '../../lib/telemetry';
 import {
   type StoreSet,
   type StoreGet,
@@ -198,7 +199,7 @@ export const createPlaybackSlice = (set: StoreSet, get: StoreGet) => ({
       try {
         await engine.next();
       } catch (err: any) {
-        console.warn('[PlayerStore] Error playing next track:', err);
+        getWebLogger().warn({ err }, 'Error playing next track');
         set({ error: err?.message || 'Track playback failed' });
         const q = engine.getQueue();
         const idx = engine.getCurrentIndex();
@@ -226,7 +227,7 @@ export const createPlaybackSlice = (set: StoreSet, get: StoreGet) => ({
       try {
         await engine.previous();
       } catch (err: any) {
-        console.warn('[PlayerStore] Error playing previous track:', err);
+        getWebLogger().warn({ err }, 'Error playing previous track');
         set({ error: err?.message || 'Track playback failed' });
       }
       const current = engine.getCurrentTrack();
