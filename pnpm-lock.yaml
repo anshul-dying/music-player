@@ -82,6 +82,8 @@ importers:
         specifier: ^5.9.2
         version: 5.9.3
 
+  backend/edge-proxy: {}
+
   backend/shared:
     dependencies:
       zod:

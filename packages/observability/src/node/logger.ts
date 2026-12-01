@@ -1,4 +1,4 @@
-import pino, { type DestinationStream, type Logger as PinoLogger, type LoggerOptions } from "pino";
+import { pino, type DestinationStream, type Logger as PinoLogger, type LoggerOptions } from "pino";
 import { redact } from "../redact.js";
 import type { LogContext, LogLevel, LogMethod, LogSink, Logger } from "../types.js";
 import { getContext } from "./context.js";

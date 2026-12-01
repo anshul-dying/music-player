@@ -6,6 +6,7 @@ packages:
   - backend/worker
   - backend/db
   - backend/shared
+  - backend/edge-proxy
 
 onlyBuiltDependencies:
   - esbuild
