@@ -5,7 +5,8 @@ const IOS_UA = 'com.google.ios.youtube/20.11.6 (iPhone16,2; U; CPU iOS 18_3_2 li
 const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, HEAD, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Range, X-Target-Url',
+  'Access-Control-Allow-Headers':
+    'Content-Type, Range, X-Target-Url, X-YouTube-Client-Name, X-YouTube-Client-Version, X-Goog-Visitor-Id, X-Origin',
   'Access-Control-Expose-Headers': 'Content-Length, Content-Range, Accept-Ranges, Content-Type',
   'Access-Control-Max-Age': '86400',
 };
@@ -147,7 +148,12 @@ export async function handleRequest(
   fetchFn: typeof fetch = fetch
 ): Promise<Response> {
   if (request.method === 'OPTIONS') {
-    return new Response(null, { status: 204, headers: withCors() });
+    const headers = withCors();
+    const requestedHeaders = request.headers.get('Access-Control-Request-Headers');
+    if (requestedHeaders) {
+      headers.set('Access-Control-Allow-Headers', requestedHeaders);
+    }
+    return new Response(null, { status: 204, headers });
   }
 
   const url = new URL(request.url);
