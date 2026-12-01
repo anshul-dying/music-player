@@ -14,6 +14,7 @@
   "dependencies": {
     "@mp/api-contract": "workspace:*",
     "@mp/db": "workspace:*",
+    "@mp/observability": "workspace:*",
     "bullmq": "^5.58.5",
     "ioredis": "^5.8.0"
   },

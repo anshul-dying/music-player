@@ -145,4 +145,60 @@ describe('Cloudflare Worker handleRequest', () => {
     assert.equal(streamUa, playerUa);
     assert.equal(streamOrigin, null);
   });
+
+  it('echoes incoming x-request-id and generates one when missing', async () => {
+    const withId = await handleRequest(
+      new Request('https://worker.example/', {
+        method: 'GET',
+        headers: { 'x-request-id': 'req-edge-123' },
+      })
+    );
+    assert.equal(withId.headers.get('x-request-id'), 'req-edge-123');
+
+    const generated = await handleRequest(new Request('https://worker.example/', { method: 'GET' }));
+    assert.ok(generated.headers.get('x-request-id'));
+  });
+
+  it('returns structured JSON error envelope on validation and upstream failures', async () => {
+    const forbidden = await handleRequest(
+      new Request('https://worker.example/?url=https%3A%2F%2F169.254.169.254%2Flatest', {
+        method: 'GET',
+        headers: { 'x-request-id': 'req-403' },
+      })
+    );
+    assert.equal(forbidden.status, 403);
+    assert.equal(forbidden.headers.get('x-request-id'), 'req-403');
+    const forbiddenBody = (await forbidden.json()) as {
+      statusCode: number;
+      code: string;
+      requestId: string;
+      message: string;
+    };
+    assert.equal(forbiddenBody.statusCode, 403);
+    assert.equal(forbiddenBody.code, 'FORBIDDEN');
+    assert.equal(forbiddenBody.requestId, 'req-403');
+
+    const failingFetch: typeof fetch = async () => {
+      throw new Error('network down');
+    };
+    const upstreamErr = await handleRequest(
+      new Request('https://worker.example/youtubei/v1/player', {
+        method: 'POST',
+        headers: { 'x-request-id': 'req-502' },
+        body: '{}',
+      }),
+      failingFetch
+    );
+    assert.equal(upstreamErr.status, 502);
+    assert.equal(upstreamErr.headers.get('x-request-id'), 'req-502');
+    assert.equal(upstreamErr.headers.get('Access-Control-Allow-Origin'), '*');
+    const errBody = (await upstreamErr.json()) as {
+      statusCode: number;
+      code: string;
+      requestId: string;
+    };
+    assert.equal(errBody.statusCode, 502);
+    assert.equal(errBody.code, 'UPSTREAM_ERROR');
+    assert.equal(errBody.requestId, 'req-502');
+  });
 });

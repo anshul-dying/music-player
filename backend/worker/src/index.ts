@@ -6,6 +6,11 @@ import {
   updateImportJob,
 } from "@mp/db";
 import {
+  createNodeLogger,
+  registerProcessHooks,
+  runWithContext,
+} from "@mp/observability/node";
+import {
   fetchPublicSpotifyPlaylist,
   fetchSpotifyLikedTracks,
   fetchSpotifyPlaylistsWithTracks,
@@ -14,12 +19,15 @@ import {
 } from "./spotifyApi.js";
 import { matchSpotifyTrack, type MatchedYtTrack } from "./matcher.js";
 
+const logger = createNodeLogger({ name: "worker" });
+
 interface ImportJobPayload {
   jobId: string;
   userId: string;
   kind: "liked_songs" | "playlists";
   playlistIds?: string[];
   playlistUrl?: string;
+  requestId?: string;
 }
 
 async function publishProgress(
@@ -35,7 +43,9 @@ async function publishProgress(
   await updateImportJob(jobId, payload);
   await pub
     .publish(`import:progress:${jobId}`, JSON.stringify({ id: jobId, ...payload }))
-    .catch(() => {});
+    .catch((err: unknown) => {
+      logger.warn({ err, jobId }, "failed to publish import progress");
+    });
 }
 
 async function matchInBatches(
@@ -159,34 +169,71 @@ async function processImportJob(pub: Redis, data: ImportJobPayload) {
 async function main() {
   const redisUrl = process.env.REDIS_URL;
   if (!redisUrl) {
-    console.warn("[worker] REDIS_URL not set — exiting.");
+    logger.warn("REDIS_URL not set — exiting.");
     process.exit(0);
   }
 
   const pub = new Redis(redisUrl);
+  pub.on("error", (err) => {
+    logger.error({ err }, "redis publisher error");
+  });
+
   const worker = new Worker<ImportJobPayload>(
     "spotify-import",
-    async (job) => {
-      try {
-        await processImportJob(pub, job.data);
-        return { ok: true };
-      } catch (err: any) {
-        await publishProgress(pub, job.data.jobId, {
-          status: "failed",
-          progress: 0,
-          error: err?.message || "import_failed",
-        });
-        throw err;
-      }
-    },
+    async (job) =>
+      runWithContext(
+        {
+          requestId: job.data.requestId,
+          jobId: job.id ?? job.data.jobId,
+          jobName: job.name,
+          userId: job.data.userId,
+        },
+        async () => {
+          logger.info({ kind: job.data.kind }, "starting spotify import job");
+          try {
+            await processImportJob(pub, job.data);
+            logger.info({ kind: job.data.kind }, "completed spotify import job");
+            return { ok: true };
+          } catch (err: unknown) {
+            const message = err instanceof Error ? err.message : "import_failed";
+            await publishProgress(pub, job.data.jobId, {
+              status: "failed",
+              progress: 0,
+              error: message,
+            });
+            throw err;
+          }
+        }
+      ),
     { connection: { url: redisUrl }, concurrency: 4 }
   );
 
   worker.on("failed", (job, err) => {
-    console.error(`[spotify-import] job ${job?.id} failed:`, err.message);
+    logger.error(
+      {
+        err,
+        jobId: job?.id ?? job?.data?.jobId,
+        jobName: job?.name,
+        userId: job?.data?.userId,
+        requestId: job?.data?.requestId,
+      },
+      "spotify-import job failed"
+    );
   });
 
-  console.log("worker running: spotify-import");
+  worker.on("error", (err) => {
+    logger.error({ err }, "spotify-import worker error");
+  });
+
+  registerProcessHooks({
+    logger,
+    onShutdown: async () => {
+      await worker.close();
+      await pub.quit();
+    },
+  });
+
+  logger.info({ queue: "spotify-import", concurrency: 4 }, "worker running: spotify-import");
 }
 
 void main();
