@@ -11,6 +11,7 @@ import { QueueManager } from './queueManager';
 import { PlayerEngineEvents, PlayerEngineOptions } from './types';
 import { loadAndPlayPreparedTrack } from './streamHelper';
 import { attachDriverCoordinator } from './driverSubscriptions';
+import { toPlayerError } from '../errors';
 
 export * from './emitter';
 export * from './queueManager';
@@ -81,7 +82,7 @@ export class PlayerEngine extends TypedEventEmitter<PlayerEngineEvents> {
       if (this.reportedErrors.has(err)) return;
       this.reportedErrors.add(err);
     }
-    this.emit('error', err);
+    this.emit('error', toPlayerError(err));
   }
 
   private isTrackLoaded(track: Track): boolean {

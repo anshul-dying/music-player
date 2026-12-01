@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { authClient } from '../lib/auth-client';
+import { getWebLogger } from '../lib/telemetry';
 import { migrateGuestData } from './library/guestMigration';
 import { useLibraryStore } from './libraryStore';
 import { useYouTubeAuthStore } from './youtubeAuthStore';
@@ -39,7 +40,7 @@ function syncUserSession(userId: string): void {
   migrateGuestData()
     .then(() => useLibraryStore.getState().fetchLibrary())
     .catch((err) => {
-      console.warn('Failed to migrate guest data:', err);
+      getWebLogger().warn({ err }, 'Failed to migrate guest data');
       useLibraryStore.getState().fetchLibrary().catch(() => {});
     });
 }
@@ -78,7 +79,7 @@ export const useAuthStore = create<AuthState>()(
             }
           }
         } catch (err) {
-          console.warn('Failed to restore auth session:', err);
+          getWebLogger().warn({ err }, 'Failed to restore auth session');
         } finally {
           set({ isLoading: false });
         }
@@ -174,7 +175,7 @@ export const useAuthStore = create<AuthState>()(
         try {
           await authClient.signOut();
         } catch (err) {
-          console.warn('Sign out error:', err);
+          getWebLogger().warn({ err }, 'Sign out error');
         }
         useLibraryStore.getState().resetLibrary();
         useYouTubeAuthStore.getState().setUserScope(null);

@@ -3,8 +3,10 @@
  * Framework-free streaming engine for GaneGan
  */
 
-// Types
+// Types & Errors
 export * from './types';
+export * from './errors';
+export * from './logger';
 
 // Network Adapters
 export * from './adapters/network';

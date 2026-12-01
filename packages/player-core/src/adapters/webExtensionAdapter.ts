@@ -1,4 +1,5 @@
 import { NetworkAdapter } from './network';
+import { getPlayerLogger } from '../logger';
 import { buildInnerTubeProxyUrl, buildStreamProxyUrl } from './streamProxyUrl';
 import { YouTubeAuthStatus } from '../types';
 import { ExtensionBridgeRequest, ExtensionBridgeResponse } from './extensionTypes';
@@ -62,7 +63,7 @@ export class WebExtensionAdapter implements NetworkAdapter {
       }
       return resp;
     } catch (err: any) {
-      console.warn('[WebExtensionAdapter] Extension fetch failed, falling back to proxy:', err?.message || err);
+      getPlayerLogger().warn({ err: err?.message || err }, 'Extension fetch failed, falling back to proxy');
       return this.fallbackProxyFetch(url, init);
     }
   }

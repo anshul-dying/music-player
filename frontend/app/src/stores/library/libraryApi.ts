@@ -1,4 +1,6 @@
 import { type Track } from '@mp/player-core';
+import { apiFetch } from '../../lib/apiClient';
+import { getWebLogger } from '../../lib/telemetry';
 import { type Playlist, type PlayHistoryItem } from './types';
 import {
   getGuestLikes,
@@ -37,9 +39,9 @@ export async function fetchLibraryData(isAuthenticated = true): Promise<LibraryF
   }
 
   const [likesRes, playlistsRes, historyRes] = await Promise.allSettled([
-    fetch('/api/likes', { credentials: 'include' }),
-    fetch('/api/playlists', { credentials: 'include' }),
-    fetch('/api/history', { credentials: 'include' }),
+    apiFetch('/api/likes'),
+    apiFetch('/api/playlists'),
+    apiFetch('/api/history'),
   ]);
 
   let likedTracks: Track[] = [];
@@ -255,10 +257,9 @@ export async function recordPlayHistoryApi(
     : {};
 
   try {
-    const res = await fetch('/api/history', {
+    const res = await apiFetch('/api/history', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      credentials: 'include',
       body: JSON.stringify({ videoId, msPlayed, ...details }),
     });
     if (!res.ok) return null;
@@ -272,16 +273,14 @@ export async function recordPlayHistoryApi(
       durationSec: details.durationSec ?? null,
     };
   } catch (err) {
-    console.debug('Failed to record history:', err);
+    getWebLogger().debug({ err }, 'Failed to record history');
     return null;
   }
 }
 
 export async function fetchPlaylistTracksApi(playlistId: string): Promise<Track[]> {
   if (isGuestPlaylistId(playlistId)) return getGuestPlaylistTracks(playlistId);
-  const res = await fetch(`/api/playlists/${encodeURIComponent(playlistId)}/tracks`, {
-    credentials: 'include',
-  });
+  const res = await apiFetch(`/api/playlists/${encodeURIComponent(playlistId)}/tracks`);
   if (!res.ok) return [];
   const data = await res.json();
   if (Array.isArray(data.tracks)) {

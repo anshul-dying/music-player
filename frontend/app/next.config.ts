@@ -8,6 +8,13 @@ const backendUrl = process.env.BACKEND_URL || "http://localhost:4000";
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   outputFileTracingRoot: path.join(here, "../.."),
+  webpack: (config) => {
+    config.resolve.extensionAlias = {
+      ...config.resolve.extensionAlias,
+      ".js": [".ts", ".tsx", ".js"],
+    };
+    return config;
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "i.ytimg.com" },
@@ -47,6 +54,10 @@ const nextConfig: NextConfig = {
       {
         source: "/api/profile/:path*",
         destination: `${backendUrl}/api/profile/:path*`,
+      },
+      {
+        source: "/api/telemetry/:path*",
+        destination: `${backendUrl}/api/telemetry/:path*`,
       },
     ];
   },

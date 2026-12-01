@@ -3,6 +3,7 @@
 import { create } from 'zustand';
 import { type ToastOptions } from '@mp/dying';
 import { useLibraryStore } from './libraryStore';
+import { apiFetch, parseApiError } from '../lib/apiClient';
 
 export interface ImportJobState {
   id: string;
@@ -72,7 +73,7 @@ export const useSpotifyImportStore = create<SpotifyImportStoreState>((set, get) 
   checkStatus: async () => {
     set({ loadingStatus: true, error: null });
     try {
-      const res = await fetch('/api/auth/spotify/status', { credentials: 'include' });
+      const res = await apiFetch('/api/auth/spotify/status');
       if (res.ok) {
         const data = await res.json();
         set({ configured: Boolean(data.configured), connected: Boolean(data.connected) });
@@ -87,9 +88,14 @@ export const useSpotifyImportStore = create<SpotifyImportStoreState>((set, get) 
   connectSpotify: async () => {
     set({ error: null });
     try {
-      const res = await fetch('/api/auth/spotify/start?mode=json', { credentials: 'include' });
+      const res = await apiFetch('/api/auth/spotify/start?mode=json');
+      if (!res.ok) {
+        const err = await parseApiError(res);
+        set({ error: err.message });
+        return;
+      }
       const data = await res.json();
-      if (!res.ok || !data.authorizeUrl) {
+      if (!data.authorizeUrl) {
         set({ error: data?.error || 'Failed to start Spotify OAuth' });
         return;
       }
@@ -100,9 +106,8 @@ export const useSpotifyImportStore = create<SpotifyImportStoreState>((set, get) 
   },
 
   disconnectSpotify: async () => {
-    await fetch('/api/auth/spotify/disconnect', {
+    await apiFetch('/api/auth/spotify/disconnect', {
       method: 'POST',
-      credentials: 'include',
     }).catch(() => {});
     set({ connected: false, job: null });
   },
@@ -119,14 +124,18 @@ export const useSpotifyImportStore = create<SpotifyImportStoreState>((set, get) 
     activeEventSource = null;
 
     try {
-      const res = await fetch('/api/import/spotify', {
+      const res = await apiFetch('/api/import/spotify', {
         method: 'POST',
-        credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(playlistUrl ? { kind: 'playlists', playlistUrl } : { kind }),
       });
+      if (!res.ok) {
+        const err = await parseApiError(res);
+        set({ error: err.message });
+        return;
+      }
       const data = await res.json();
-      if (!res.ok || !data.job) {
+      if (!data.job) {
         set({ error: data?.error || 'Failed to queue Spotify import' });
         return;
       }

@@ -1,6 +1,7 @@
 import { Track } from '@mp/player-core';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useYouTubeAuthStore } from '@/stores/youtubeAuthStore';
+import { getWebLogger } from '@/lib/telemetry';
 
 export interface LoadedPlaylistData {
   title: string;
@@ -83,7 +84,7 @@ export async function loadPlaylistData(
         pTracks = remote.tracks;
         // Asynchronously persist tracks to DB for instant subsequent offline loads
         useLibraryStore.getState().addTracksToPlaylist(playlistId, remote.tracks).catch((err) => {
-          console.warn('[loadPlaylistData] Failed to cache tracks in background:', err);
+          getWebLogger().warn({ err }, 'Failed to cache tracks in background');
         });
         return {
           title: remote.title || meta?.name || 'Playlist',
@@ -94,7 +95,7 @@ export async function loadPlaylistData(
         };
       }
     } catch (fetchErr) {
-      console.warn('[loadPlaylistData] Failed to fetch on-demand tracks for synced playlist:', fetchErr);
+      getWebLogger().warn({ err: fetchErr }, 'Failed to fetch on-demand tracks for synced playlist');
     }
   }
 

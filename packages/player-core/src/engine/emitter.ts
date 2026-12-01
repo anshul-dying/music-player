@@ -1,3 +1,5 @@
+import { getPlayerLogger } from '../logger';
+
 /**
  * Portable Typed EventEmitter for PlayerEngine
  */
@@ -23,7 +25,7 @@ export class TypedEventEmitter<Events extends Record<string, (...args: any[]) =>
         try {
           handler(...args);
         } catch (e) {
-          console.error(`[TypedEventEmitter] Error in listener for ${String(event)}:`, e);
+          getPlayerLogger().error({ event: String(event), err: e }, 'Error in TypedEventEmitter listener');
         }
       }
     }
