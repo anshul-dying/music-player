@@ -18,6 +18,7 @@ export interface SabrStreamConfig {
   serverAbrStreamingUrl?: string;
   ustreamerConfig?: string;
   formats?: AudioFormat[];
+  videoId?: string;
 }
 
 export interface AudioDriver {

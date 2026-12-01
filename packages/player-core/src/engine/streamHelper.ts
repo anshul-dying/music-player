@@ -78,6 +78,7 @@ export async function prepareTrackStream(
       (walkResult.playerResponse as any)?.videoPlaybackUstreamerConfig ||
       'CAE=',
     formats: walkResult.audioFormats,
+    videoId: currentTrack.videoId,
   } : undefined;
 
   if (typeof (audioDriver as any).configureSabr === 'function' && sabrConfig) {

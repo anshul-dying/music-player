@@ -33,6 +33,7 @@ import {
   requestLikeStatus,
 } from './libraryParsers';
 import { fetchWebPlayerFallback } from './webFallback';
+import { buildPlayerRequestPayload } from './poToken';
 
 export * from './contexts';
 export * from './parsers';
@@ -71,18 +72,13 @@ export class InnerTubeClient {
     const context = INNERTUBE_CONTEXTS[clientName];
     const altParam = clientName === 'IOS' ? '&alt=json' : '';
     const endpoint = `${this.baseUrl}/youtubei/v1/player?key=${INNERTUBE_PUBLIC_KEY}${altParam}&prettyPrint=false`;
-
-    const payload = {
-      context,
+    const payload = await buildPlayerRequestPayload(
       videoId,
-      contentCheckOk: true,
-      racyCheckOk: true,
-      playbackContext: {
-        contentPlaybackContext: {
-          signatureTimestamp: 19800,
-        },
-      },
-    };
+      context,
+      INNERTUBE_CONTEXTS.WEB_REMIX,
+      (u, b, h) => this.network.postJson(u, b, h),
+      `${this.baseUrl}/youtubei/v1/visitor_id?key=${INNERTUBE_PUBLIC_KEY}`
+    );
 
     try {
       const resp = await this.network.postJson<PlayerResponse>(endpoint, payload, {

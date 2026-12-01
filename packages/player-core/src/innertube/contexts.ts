@@ -63,7 +63,7 @@ export const INNERTUBE_CONTEXTS: Record<InnerTubeClientName, InnerTubeContext> =
   WEB_REMIX: {
     client: {
       clientName: 'WEB_REMIX',
-      clientVersion: '1.20240101.01.00',
+      clientVersion: '1.20260707.12.00',
       hl: 'en',
       gl: 'US',
       osName: 'Windows',
@@ -74,7 +74,7 @@ export const INNERTUBE_CONTEXTS: Record<InnerTubeClientName, InnerTubeContext> =
   WEB: {
     client: {
       clientName: 'WEB',
-      clientVersion: '2.20240101.01.00',
+      clientVersion: '2.20260708.00.00',
       hl: 'en',
       gl: 'US',
       osName: 'Windows',

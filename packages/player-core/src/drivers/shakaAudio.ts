@@ -6,7 +6,7 @@ import {
   SabrStreamConfig,
   ShakaPlayerInstance,
 } from './types';
-import { buildSabrFormat, getShaka, ShakaPlayerAdapter } from './sabrUtils';
+import { applySabrConfig, getShaka, ShakaPlayerAdapter } from './sabrUtils';
 import {
   attachShakaEventListeners,
   detachShakaEventListeners,
@@ -29,6 +29,7 @@ export class ShakaMseAudioDriver implements AudioDriver {
 
   private sabrAdapter: SabrStreamingAdapter | null = null;
   private sabrPlayerAdapter: ShakaPlayerAdapter | null = null;
+  private activeSabrVideoId = '';
   private initPromise: Promise<void> | null = null;
 
   /** Initializes Shaka Player and SABR adapter once, coalescing concurrent callers. */
@@ -119,12 +120,8 @@ export class ShakaMseAudioDriver implements AudioDriver {
   }
 
   configureSabr(config: SabrStreamConfig): void {
-    if (!this.sabrAdapter) return;
-    if (config.serverAbrStreamingUrl) this.sabrAdapter.setStreamingURL(config.serverAbrStreamingUrl);
-    if (config.ustreamerConfig) this.sabrAdapter.setUstreamerConfig(config.ustreamerConfig);
-    if (config.formats?.length) {
-      this.sabrAdapter.setServerAbrFormats(config.formats.map((f) => buildSabrFormat(f as any)));
-    }
+    if (config.videoId) this.activeSabrVideoId = config.videoId;
+    applySabrConfig(this.sabrAdapter, config, () => this.activeSabrVideoId);
   }
 
   getSabrAdapter(): SabrStreamingAdapter | null {

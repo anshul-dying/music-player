@@ -8,7 +8,8 @@ import {
 } from 'googlevideo/sabr-streaming-adapter';
 import { buildSabrFormat, createFormatKey } from 'googlevideo/utils';
 import type { CacheManager, RequestMetadataManager } from 'googlevideo/utils';
-import { ShakaPlayerInstance } from './types';
+import { SabrStreamConfig, ShakaPlayerInstance } from './types';
+import { mintPoToken } from '../innertube/poToken';
 
 // Lazy loader for shaka-player ensuring SSR/Node compatibility
 let shakaModulePromise: Promise<any> | null = null;
@@ -247,6 +248,23 @@ export class ShakaPlayerAdapter implements SabrPlayerAdapter {
     this.cache = null;
     this.filtersRegistered = false;
   }
+}
+
+export function applySabrConfig(
+  adapter: any,
+  config: SabrStreamConfig,
+  getVideoId: () => string
+): void {
+  if (!adapter) return;
+  if (config.serverAbrStreamingUrl) adapter.setStreamingURL(config.serverAbrStreamingUrl);
+  if (config.ustreamerConfig) adapter.setUstreamerConfig(config.ustreamerConfig);
+  if (config.formats?.length) {
+    adapter.setServerAbrFormats(config.formats.map((f) => buildSabrFormat(f as any)));
+  }
+  adapter.onMintPoToken(async () => {
+    const vid = getVideoId();
+    return vid ? (await mintPoToken(vid)) || '' : '';
+  });
 }
 
 export { buildSabrFormat, createFormatKey };
