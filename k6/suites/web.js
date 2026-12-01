@@ -1,5 +1,5 @@
 import http from "k6/http";
-import { check, sleep } from "k6";
+import { check, group, sleep } from "k6";
 import { WEB_URL } from "../lib/helpers.js";
 
 export const options = {
@@ -14,8 +14,30 @@ export const options = {
   },
 };
 
+const ROUTES = [
+  { path: "/", weight: 0.3 },
+  { path: "/explore", weight: 0.2 },
+  { path: "/search", weight: 0.2 },
+  { path: "/library", weight: 0.1 },
+  { path: "/profile", weight: 0.1 },
+  { path: "/share/listening", weight: 0.05 },
+  { path: "/extension", weight: 0.05 },
+];
+
+function pickRoute() {
+  let r = Math.random();
+  for (const route of ROUTES) {
+    r -= route.weight;
+    if (r <= 0) return route.path;
+  }
+  return "/";
+}
+
 export default function () {
-  const res = http.get(`${WEB_URL}/`);
-  check(res, { "web 200": (r) => r.status === 200 });
+  const path = pickRoute();
+  group(`web ${path}`, () => {
+    const res = http.get(`${WEB_URL}${path}`);
+    check(res, { [`${path} 200`]: (r) => r.status === 200 });
+  });
   sleep(0.3);
 }
