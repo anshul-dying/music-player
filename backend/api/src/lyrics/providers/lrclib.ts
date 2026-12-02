@@ -1,5 +1,6 @@
 import type { LyricsProvider, LyricsQuery, LyricsResult } from '../types.js';
 import { parseLrc } from '../parser.js';
+import { cleanArtist, cleanTitle } from '../sanitizer.js';
 
 interface LrclibResponse {
   id?: number;
@@ -10,6 +11,100 @@ interface LrclibResponse {
   instrumental?: boolean;
   plainLyrics?: string;
   syncedLyrics?: string;
+}
+
+const MAX_DURATION_DIFF_SEC = 10;
+const TIGHT_DURATION_DIFF_SEC = 4;
+
+function normalizeText(raw: string): string {
+  return raw
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/['’`]/g, '')
+    .replace(/[^a-z0-9\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+function tokenize(raw: string): string[] {
+  const norm = normalizeText(raw);
+  return norm ? norm.split(/\s+/) : [];
+}
+
+function textSimilarity(expectedRaw: string, candidateRaw: string): number {
+  const expectedNorm = normalizeText(expectedRaw);
+  const candidateNorm = normalizeText(candidateRaw);
+  if (!expectedNorm || !candidateNorm) return 0;
+  if (expectedNorm === candidateNorm) return 1;
+
+  const expectedTokens = tokenize(expectedRaw);
+  const candidateTokens = new Set(tokenize(candidateRaw));
+  if (expectedTokens.length === 0 || candidateTokens.size === 0) return 0;
+
+  let overlap = 0;
+  for (const token of expectedTokens) {
+    if (candidateTokens.has(token)) overlap++;
+  }
+  const recall = overlap / expectedTokens.length;
+  const precision = overlap / candidateTokens.size;
+  if (recall === 0 || precision === 0) return 0;
+  return (2 * recall * precision) / (recall + precision);
+}
+
+function artistMatches(expectedArtist: string, candidateArtist: string): number {
+  const expected = normalizeText(cleanArtist(expectedArtist));
+  const candidate = normalizeText(cleanArtist(candidateArtist));
+  if (!expected || !candidate) return 0;
+  if (expected === candidate) return 1;
+  if (candidate.includes(expected) || expected.includes(candidate)) return 0.85;
+  return textSimilarity(expected, candidate);
+}
+
+export function scoreLrclibCandidate(
+  query: LyricsQuery,
+  candidate: LrclibResponse,
+): number | null {
+  if (!candidate.syncedLyrics && !candidate.plainLyrics && !candidate.instrumental) {
+    return null;
+  }
+
+  // Enforce duration tolerance when both query and candidate provide durations.
+  let durationScore = 0;
+  if (
+    query.durationSec !== undefined &&
+    query.durationSec > 0 &&
+    candidate.duration !== undefined &&
+    candidate.duration > 0
+  ) {
+    const diff = Math.abs(candidate.duration - query.durationSec);
+    if (diff > MAX_DURATION_DIFF_SEC) {
+      return null;
+    }
+    durationScore = diff <= TIGHT_DURATION_DIFF_SEC ? 0.3 : 0.15;
+  }
+
+  let titleScore = 0;
+  if (query.title) {
+    const expectedTitle = cleanTitle(query.title) || query.title;
+    const candidateTitle = cleanTitle(candidate.trackName ?? '') || (candidate.trackName ?? '');
+    titleScore = textSimilarity(expectedTitle, candidateTitle);
+    if (titleScore < 0.5) {
+      return null;
+    }
+  }
+
+  let artistScore = 0;
+  if (query.artist) {
+    const candidateArtist = candidate.artistName ?? '';
+    artistScore = artistMatches(query.artist, candidateArtist);
+    // Reject clear artist mismatches unless the track title is an exact match and candidate omits artist.
+    if (candidateArtist && artistScore < 0.4) {
+      return null;
+    }
+  }
+
+  const syncedBonus = candidate.syncedLyrics ? 0.05 : 0;
+  return titleScore * 2 + artistScore + durationScore + syncedBonus;
 }
 
 export class LrclibProvider implements LyricsProvider {
@@ -86,32 +181,22 @@ export class LrclibProvider implements LyricsProvider {
       return null;
     }
 
-    // Filter by duration matching (within 4s) if durationSec is specified
-    let candidate: LrclibResponse | undefined;
+    // Score and validate candidates against title, artist, and duration tolerance
+    // rather than blindly picking results[0].
+    let bestCandidate: LrclibResponse | undefined;
+    let bestScore = -1;
 
-    if (query.durationSec !== undefined && query.durationSec > 0) {
-      const durationMatches = results.filter(
-        (r) =>
-          r.duration !== undefined &&
-          Math.abs(r.duration - query.durationSec!) <= 4,
-      );
-
-      if (durationMatches.length > 0) {
-        // Prefer candidate with syncedLyrics
-        candidate =
-          durationMatches.find((r) => Boolean(r.syncedLyrics)) ||
-          durationMatches[0];
+    for (const item of results) {
+      const score = scoreLrclibCandidate(query, item);
+      if (score !== null && score > bestScore) {
+        bestScore = score;
+        bestCandidate = item;
       }
     }
 
-    if (!candidate) {
-      // Pick first result with syncedLyrics, or first result overall
-      candidate = results.find((r) => Boolean(r.syncedLyrics)) || results[0];
-    }
+    if (!bestCandidate) return null;
 
-    if (!candidate) return null;
-
-    return this.formatResult(query.videoId, candidate);
+    return this.formatResult(query.videoId, bestCandidate);
   }
 
   private formatResult(videoId: string, data: LrclibResponse): LyricsResult | null {
