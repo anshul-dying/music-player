@@ -18,9 +18,14 @@ const NOISE_PATTERNS: RegExp[] = [
   // (Lyrics), [Lyrics]
   /\(\s*lyrics\s*\)/gi,
   /\[\s*lyrics\s*\]/gi,
+  // Soundtrack / release suffixes: (From "..."), (From Grand Theft Auto VI), [From ...]
+  /\(\s*from\s+[^)]+\)/gi,
+  /\[\s*from\s+[^\]]+\]/gi,
 ];
 
 const FEAT_PATTERN = /(?:[([{\s](?:feat\.|ft\.|featuring)\s+([^()\]}]+)[)\]}]?)/i;
+const YOUTUBE_META_ARTIST_PATTERN =
+  /^(?:video|song)\s*[·•|]|\b\d+(?:[.,]\d+)?\s*[kmb]?\s*views?\b|\b(?:records|recordings|music\s+group|entertainment|vevo|official)\b/i;
 
 /**
  * Strips common YouTube video title noise:
@@ -58,6 +63,8 @@ export function cleanTitle(raw: string): string {
 export function cleanArtist(raw: string): string {
   if (!raw) return '';
   let cleaned = raw
+    .replace(/^(?:video|song)\s*[·•|]\s*/i, '')
+    .replace(/\s*[·•|]\s*[\d.,]+\s*[kmb]?\s*views?\b.*$/i, '')
     .replace(/\s*-\s*topic\b/i, '')
     .replace(/\s*vevo\b/i, '')
     .replace(/\s*official\b/i, '')
@@ -91,11 +98,13 @@ export function sanitizeTrackMetadata(input: {
     const leftPart = separatorMatch[1].trim();
     const rightPart = separatorMatch[2].trim();
 
-    // If artist is missing or generic (e.g. empty or "Various Artists" or "Topic")
+    // If artist is missing, generic, or a YouTube channel/label metadata string
+    // (e.g. "Video · Atlantic Records · 3.3M views"), extract artist & title from "Artist - Title".
     const isArtistEmptyOrGeneric =
       !rawArtist ||
       /^(various\s+artists|topic|unknown)$/i.test(rawArtist) ||
-      rawArtist.toLowerCase().endsWith(' - topic');
+      rawArtist.toLowerCase().endsWith(' - topic') ||
+      YOUTUBE_META_ARTIST_PATTERN.test(rawArtist);
 
     if (isArtistEmptyOrGeneric && leftPart && rightPart) {
       rawArtist = leftPart;
