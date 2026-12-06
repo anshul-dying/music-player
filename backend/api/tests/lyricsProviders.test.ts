@@ -1,6 +1,7 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { LrclibProvider } from '../src/lyrics/providers/lrclib.js';
+import { sanitizeTrackMetadata } from '../src/lyrics/sanitizer.js';
 import { InnertubeProvider } from '../src/lyrics/providers/innertube.js';
 import { KugouProvider } from '../src/lyrics/providers/kugou.js';
 
@@ -99,6 +100,49 @@ describe('4. LRCLIB Provider', () => {
     assert.ok(result);
     assert.equal(result.synced, false);
     assert.equal(result.plainLyrics, '[Instrumental]');
+  });
+
+  it('rejects mismatched LRCLIB search candidates instead of blindly taking the first result', async () => {
+    const mockFetch: typeof fetch = async (url) => {
+      const urlStr = url.toString();
+      if (urlStr.includes('/api/get')) {
+        return new Response('Not Found', { status: 404 });
+      }
+      if (urlStr.includes('/api/search')) {
+        return new Response(
+          JSON.stringify([
+            {
+              trackName: 'Girls Like You',
+              artistName: 'Maroon 5 / Cardi B',
+              duration: 235,
+              syncedLyrics: '[00:01.00]Wrong song lyrics',
+            },
+          ]),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response('Not Found', { status: 404 });
+    };
+
+    const provider = new LrclibProvider(mockFetch);
+    const result = await provider.fetchLyrics({
+      videoId: 'vid-mismatch',
+      title: "Don't Chart",
+      artist: 'Cardi B',
+      durationSec: 185,
+    });
+
+    assert.equal(result, null);
+  });
+
+  it('sanitizes YouTube channel/view-count artists and soundtrack suffixes', () => {
+    const sanitized = sanitizeTrackMetadata({
+      title: "Cardi B - Don't Chart (From Grand Theft Auto VI) [Official Video]",
+      artist: 'Video · Atlantic Records · 3.3M views',
+    });
+
+    assert.equal(sanitized.cleanArtist, 'Cardi B');
+    assert.equal(sanitized.cleanTitle, "Don't Chart");
   });
 });
 
