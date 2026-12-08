@@ -23,6 +23,7 @@ import {
   Settings,
 } from 'lucide-react';
 import { type Playlist } from '../../stores/libraryStore';
+import { mergeSidebarPlaylists } from './sidebarPlaylists';
 import { useYouTubeAuthStore } from '../../stores/youtubeAuthStore';
 import { useRoutePrefetch } from '../../hooks/useRoutePrefetch';
 
@@ -42,18 +43,7 @@ export function ShellSidebar({
   const syncedPlaylists = useYouTubeAuthStore((s) => s.syncedPlaylists);
   const isExtensionInstalled = useYouTubeAuthStore((s) => s.isExtensionInstalled);
   const prefetchRoute = useRoutePrefetch();
-  const allPlaylists: Playlist[] = [
-    ...playlists,
-    ...syncedPlaylists
-      .filter((sp) => !playlists.some((p) => p.id === sp.id))
-      .map((sp): Playlist => ({
-        id: sp.id,
-        name: sp.title || sp.name || 'YouTube Playlist',
-        source: 'youtube',
-        trackCount: sp.trackCount || 0,
-        createdAt: new Date().toISOString(),
-      })),
-  ];
+  const allPlaylists = mergeSidebarPlaylists(playlists, syncedPlaylists);
   return (
     <Sidebar>
       <div className="cursor-pointer" onClick={() => onNavigate('/')}>
