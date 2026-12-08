@@ -1,30 +1,105 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: mp-postgres
+    restart: unless-stopped
     environment:
       POSTGRES_USER: mp
       POSTGRES_PASSWORD: mp
       POSTGRES_DB: musicplayer
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
-      - .docker-data/postgres:/var/lib/postgresql/data
+      - pgdata:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U mp -d musicplayer"]
       interval: 5s
       timeout: 3s
       retries: 10
-
+  
   redis:
     image: redis:7-alpine
-    container_name: mp-redis
+    restart: unless-stopped
     ports:
-      - "6379:6379"
+      - "6380:6379"
     volumes:
-      - .docker-data/redis:/data
+      - redisdata:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10
+
+  migrate:
+    build:
+      context: .
+      dockerfile: backend/api/Dockerfile
+    command: ["./backend/db/node_modules/.bin/tsx", "backend/db/scripts/migrate.ts"]
+    env_file:
+      - .env.local
+    environment:
+      DATABASE_URL: postgres://mp:mp@postgres:5432/musicplayer
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: 
+      context: .
+      dockerfile: backend/api/Dockerfile 
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    env_file:
+      - .env.local
+    environment:
+      DATABASE_URL: postgres://mp:mp@postgres:5432/musicplayer
+      REDIS_URL: redis://redis:6379
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    build:
+      context: .
+      dockerfile: backend/worker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - .env.local
+    environment:
+      DATABASE_URL: postgresql://mp:mp@postgres:5432/musicplayer
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    
+  web:
+    build:
+      context: .
+      dockerfile: frontend/app/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:4000
+        NEXT_PUBLIC_OAUTH_PROVIDERS: google
+        BACKEND_URL: http://api:4000
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:
