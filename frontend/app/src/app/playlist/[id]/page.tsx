@@ -20,6 +20,7 @@ import { type Track } from '@mp/player-core';
 import { useTrackMenu } from '@/components/track-menu/useTrackMenu';
 import { isLibraryPlaylistId } from '@/components/track-menu/isLibraryPlaylistId';
 import { PlaylistHeader } from '../components/PlaylistHeader';
+import { DeletePlaylistDialog } from '@/components/DeletePlaylistDialog';
 import { loadPlaylistData } from '../utils/loadPlaylistData';
 import { queryKeys } from '@/lib/queryKeys';
 
@@ -43,7 +44,8 @@ export default function PlaylistPage() {
     togglePlay,
   } = usePlayerStore();
 
-  const { fetchLibrary, fetchPlaylistTracks, isLiked } = useLibraryStore();
+  const { playlists, fetchLibrary, fetchPlaylistTracks, isLiked } = useLibraryStore();
+  const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
 
   const { data: playlistData, isPending, error: queryError } = useQuery({
     queryKey: queryKeys.playlist(playlistId),
@@ -155,6 +157,11 @@ export default function PlaylistPage() {
   }
 
   const isLikedPlaylist = playlistId === 'liked';
+  const ownedPlaylist = playlists.find((p) => p.id === playlistId);
+  const canDeletePlaylist =
+    !isLikedPlaylist &&
+    isLibraryPlaylistId(playlistId) &&
+    ownedPlaylist?.source !== 'youtube';
 
   return (
     <Container size="xl" className="py-6 px-4 sm:px-6 pb-24">
@@ -168,7 +175,17 @@ export default function PlaylistPage() {
         trackCount={tracks.length}
         isThisPlaylistPlaying={isThisPlaylistPlaying}
         onPlayAll={handlePlayAll}
+        onDelete={canDeletePlaylist ? () => setDeleteDialogOpen(true) : undefined}
       />
+
+      {canDeletePlaylist && (
+        <DeletePlaylistDialog
+          playlist={{ id: playlistId, name: title || ownedPlaylist?.name || 'Playlist' }}
+          open={deleteDialogOpen}
+          onOpenChange={setDeleteDialogOpen}
+          onDeleted={() => router.push('/library')}
+        />
+      )}
 
       {/* Tracklist */}
       {tracks.length === 0 ? (

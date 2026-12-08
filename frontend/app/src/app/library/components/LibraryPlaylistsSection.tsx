@@ -2,18 +2,20 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ListMusic, Plus, Youtube } from 'lucide-react';
+import { ListMusic, Plus, Trash2, Youtube } from 'lucide-react';
 import {
   Box,
   Flex,
   Heading,
   Text,
   Button,
+  IconButton,
   Card,
   Badge,
   EmptyState,
 } from '@mp/dying';
 import { type Playlist } from '@/stores/libraryStore';
+import { DeletePlaylistDialog } from '@/components/DeletePlaylistDialog';
 
 export type PlaylistTab = 'all' | 'local' | 'youtube';
 
@@ -32,6 +34,7 @@ export const LibraryPlaylistsSection: React.FC<LibraryPlaylistsSectionProps> = (
 }) => {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<PlaylistTab>('all');
+  const [playlistToDelete, setPlaylistToDelete] = useState<{ id: string; name: string } | null>(null);
 
   const displayedLocalPlaylists =
     activeTab === 'youtube' ? [] : playlists;
@@ -119,12 +122,29 @@ export const LibraryPlaylistsSection: React.FC<LibraryPlaylistsSectionProps> = (
                     </Badge>
                   )}
                 </Box>
-                <Heading level={4} className="text-sm font-semibold text-text-primary truncate">
-                  {playlist.name}
-                </Heading>
-                <Text size="xs" className="text-text-secondary mt-0.5">
-                  {playlist.source === 'youtube' ? 'YouTube' : 'Local'} {playlist.trackCount ? `• ${playlist.trackCount} songs` : ''}
-                </Text>
+                <Flex align="start" justify="between" gap="2">
+                  <Box className="min-w-0 flex-1">
+                    <Heading level={4} className="text-sm font-semibold text-text-primary truncate">
+                      {playlist.name}
+                    </Heading>
+                    <Text size="xs" className="text-text-secondary mt-0.5">
+                      {playlist.source === 'youtube' ? 'YouTube' : 'Local'} {playlist.trackCount ? `• ${playlist.trackCount} songs` : ''}
+                    </Text>
+                  </Box>
+                  {playlist.source !== 'youtube' && (
+                    <IconButton
+                      aria-label={`Delete ${playlist.name}`}
+                      variant="ghost"
+                      size="sm"
+                      className="text-text-tertiary hover:text-status-error shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                      icon={<Trash2 size={14} />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPlaylistToDelete({ id: playlist.id, name: playlist.name });
+                      }}
+                    />
+                  )}
+                </Flex>
               </Card>
             );
           })}
@@ -164,6 +184,14 @@ export const LibraryPlaylistsSection: React.FC<LibraryPlaylistsSectionProps> = (
           })}
         </div>
       )}
+
+      <DeletePlaylistDialog
+        playlist={playlistToDelete}
+        open={Boolean(playlistToDelete)}
+        onOpenChange={(open) => {
+          if (!open) setPlaylistToDelete(null);
+        }}
+      />
     </Box>
   );
 };

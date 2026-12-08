@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Play, Pause, Shuffle, Heart, Share2, ListMusic } from 'lucide-react';
+import { Play, Pause, Shuffle, Heart, Share2, ListMusic, Trash2 } from 'lucide-react';
 import {
   Box,
   Flex,
@@ -22,6 +22,7 @@ export interface PlaylistHeaderProps {
   trackCount: number;
   isThisPlaylistPlaying: boolean;
   onPlayAll: (shuffle?: boolean) => void;
+  onDelete?: () => void;
 }
 
 export function PlaylistHeader({
@@ -33,6 +34,7 @@ export function PlaylistHeader({
   trackCount,
   isThisPlaylistPlaying,
   onPlayAll,
+  onDelete,
 }: PlaylistHeaderProps) {
   const [imgError, setImgError] = React.useState(false);
 
@@ -93,48 +95,63 @@ export function PlaylistHeader({
           <span>• {trackCount} songs</span>
         </Flex>
 
-        {trackCount > 0 && (
+        {(trackCount > 0 || onDelete) && (
           <Flex
             align="center"
             gap="3"
             className="pt-3 justify-center sm:justify-start flex-wrap"
           >
-            <Button
-              variant="primary"
-              size="lg"
-              className="rounded-full font-bold px-7 shadow-xl shadow-white/10 hover:scale-105 active:scale-95 transition-all"
-              leftIcon={
-                isThisPlaylistPlaying ? (
-                  <Pause size={18} className="fill-current" />
-                ) : (
-                  <Play size={18} className="fill-current ml-0.5" />
-                )
-              }
-              onClick={() => onPlayAll(false)}
-            >
-              {isThisPlaylistPlaying ? 'Pause' : 'Play all'}
-            </Button>
-            <Button
-              variant="glass"
-              size="lg"
-              className="rounded-full font-semibold px-5 hover:scale-105 active:scale-95 transition-all"
-              leftIcon={<Shuffle size={18} />}
-              onClick={() => onPlayAll(true)}
-            >
-              Shuffle
-            </Button>
-            <IconButton
-              aria-label="Share playlist"
-              variant="glass"
-              shape="circle"
-              size="lg"
-              icon={<Share2 size={19} />}
-              onClick={() => {
-                if (typeof window !== 'undefined') {
-                  navigator.clipboard.writeText(window.location.href);
-                }
-              }}
-            />
+            {trackCount > 0 && (
+              <>
+                <Button
+                  variant="primary"
+                  size="lg"
+                  className="rounded-full font-bold px-7 shadow-xl shadow-white/10 hover:scale-105 active:scale-95 transition-all"
+                  leftIcon={
+                    isThisPlaylistPlaying ? (
+                      <Pause size={18} className="fill-current" />
+                    ) : (
+                      <Play size={18} className="fill-current ml-0.5" />
+                    )
+                  }
+                  onClick={() => onPlayAll(false)}
+                >
+                  {isThisPlaylistPlaying ? 'Pause' : 'Play all'}
+                </Button>
+                <Button
+                  variant="glass"
+                  size="lg"
+                  className="rounded-full font-semibold px-5 hover:scale-105 active:scale-95 transition-all"
+                  leftIcon={<Shuffle size={18} />}
+                  onClick={() => onPlayAll(true)}
+                >
+                  Shuffle
+                </Button>
+                <IconButton
+                  aria-label="Share playlist"
+                  variant="glass"
+                  shape="circle"
+                  size="lg"
+                  icon={<Share2 size={19} />}
+                  onClick={() => {
+                    if (typeof window !== 'undefined') {
+                      navigator.clipboard.writeText(window.location.href);
+                    }
+                  }}
+                />
+              </>
+            )}
+            {onDelete && (
+              <IconButton
+                aria-label="Delete playlist"
+                variant="glass"
+                shape="circle"
+                size="lg"
+                className="text-status-error hover:bg-status-error/10"
+                icon={<Trash2 size={18} />}
+                onClick={onDelete}
+              />
+            )}
           </Flex>
         )}
       </Stack>
