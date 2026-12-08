@@ -49,8 +49,26 @@ function isOriginAllowed(origin: string, expectedOrigin: string, extraAllowed: s
   return extraAllowed.includes(origin);
 }
 
+function getExpectedOrigin(req: NextRequest): string {
+  const fwdProto = req.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  const proto =
+    fwdProto === 'http' || fwdProto === 'https'
+      ? fwdProto
+      : req.nextUrl.protocol.replace(/:$/, '');
+  const fwdHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  const host = fwdHost || req.headers.get('host')?.trim();
+  if (host) {
+    try {
+      return new URL(`${proto}://${host}`).origin;
+    } catch {
+      // Fall back to req.nextUrl.origin if header is malformed
+    }
+  }
+  return req.nextUrl.origin;
+}
+
 function checkHotlink(req: NextRequest, config: StreamGuardConfig): StreamGuardResult | null {
-  const expectedOrigin = req.nextUrl.origin;
+  const expectedOrigin = getExpectedOrigin(req);
   const originHeader = req.headers.get('origin');
   const refererHeader = req.headers.get('referer');
   const secFetchSite = req.headers.get('sec-fetch-site');

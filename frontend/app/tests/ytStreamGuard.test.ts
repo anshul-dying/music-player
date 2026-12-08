@@ -26,6 +26,30 @@ describe('streamGuard hotlink & origin protection', () => {
     if (!res.ok) assert.equal(res.status, 403);
   });
 
+  it('allows same-origin Origin behind reverse proxy via x-forwarded-proto/host', () => {
+    const res = checkStreamAccess(
+      makeReq({
+        origin: 'https://43.204.82.8.nip.io',
+        'x-forwarded-proto': 'https',
+        'x-forwarded-host': '43.204.82.8.nip.io',
+      })
+    );
+    assert.equal(res.ok, true);
+    if (res.ok) res.release();
+  });
+
+  it('rejects cross-origin Origin behind reverse proxy with 403', () => {
+    const res = checkStreamAccess(
+      makeReq({
+        origin: 'https://evil.example.com',
+        'x-forwarded-proto': 'https',
+        'x-forwarded-host': '43.204.82.8.nip.io',
+      })
+    );
+    assert.equal(res.ok, false);
+    if (!res.ok) assert.equal(res.status, 403);
+  });
+
   it('allows explicitly configured allowedOrigins', () => {
     const res = checkStreamAccess(makeReq({ origin: 'https://app.ganegan.com' }), {
       allowedOrigins: ['https://app.ganegan.com'],
