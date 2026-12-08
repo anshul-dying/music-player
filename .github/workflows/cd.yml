@@ -65,6 +65,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_URL=https://43.204.82.8.nip.io
             NEXT_PUBLIC_OAUTH_PROVIDERS=google
+            NEXT_PUBLIC_EDGE_STREAM_PROXY_URL=${{ vars.NEXT_PUBLIC_EDGE_STREAM_PROXY_URL || '' }}
             BACKEND_URL=http://api:4000
           tags: |
             ghcr.io/anshul-dying/music-player-web:latest
