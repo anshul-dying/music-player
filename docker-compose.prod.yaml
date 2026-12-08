@@ -1,0 +1,89 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mp}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mp}
+      POSTGRES_DB: ${POSTGRES_DB:-musicplayer}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mp} -d ${POSTGRES_DB:-musicplayer}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    image: ghcr.io/anshul-dying/music-player-api:${IMAGE_TAG:-latest}
+    command: ["./backend/db/node_modules/.bin/tsx", "backend/db/scripts/migrate.ts"]
+    env_file:
+      - .env.local
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-mp}:${POSTGRES_PASSWORD:-mp}@postgres:5432/${POSTGRES_DB:-musicplayer}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    image: ghcr.io/anshul-dying/music-player-api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4000:4000"
+    env_file:
+      - .env.local
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-mp}:${POSTGRES_PASSWORD:-mp}@postgres:5432/${POSTGRES_DB:-musicplayer}
+      REDIS_URL: redis://redis:6379
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    image: ghcr.io/anshul-dying/music-player-worker:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    env_file:
+      - .env.local
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-mp}:${POSTGRES_PASSWORD:-mp}@postgres:5432/${POSTGRES_DB:-musicplayer}
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    image: ghcr.io/anshul-dying/music-player-web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:

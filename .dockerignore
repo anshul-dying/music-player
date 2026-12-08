@@ -1,0 +1,14 @@
+# dependencies
+node_modules
+**/node_modules
+
+# Never bake local secrets or git history into an image
+.git
+.env
+.env.*
+
+# Build outputs & local caches (not needed inside the build context)
+.next
+dist
+.docker-data
+*.log
