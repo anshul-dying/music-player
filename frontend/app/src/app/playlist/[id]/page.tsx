@@ -17,8 +17,8 @@ import {
 } from '@mp/dying';
 import {
   buildPlaylistShareUrl,
-  notifyYouTubePlaylistShare,
   shareOrCopyLink,
+  shareYouTubePlaylist,
 } from '@/lib/shareLink';
 import { usePlayerStore, toTrackData } from '@/stores/playerStore';
 import { useLibraryStore } from '@/stores/libraryStore';
@@ -189,7 +189,13 @@ export default function PlaylistPage() {
           !isLikedPlaylist && playlistId
             ? () => {
                 if (isYouTubePlaylist) {
-                  notifyYouTubePlaylistShare(toast, ownedPlaylist?.ytPlaylistId || (!isLibraryPlaylistId(playlistId) ? playlistId : undefined));
+                  shareYouTubePlaylist({
+                    ytPlaylistId:
+                      ownedPlaylist?.ytPlaylistId ||
+                      (!isLibraryPlaylistId(playlistId) ? playlistId : undefined),
+                    title: title || 'YouTube Playlist',
+                    toast,
+                  });
                   return;
                 }
                 const origin = typeof window !== 'undefined' ? window.location.origin : '';

@@ -4,7 +4,8 @@ import {
   buildAlbumShareUrl,
   buildPlaylistShareUrl,
   buildSongShareUrl,
-  notifyYouTubePlaylistShare,
+  buildYouTubePlaylistShareUrl,
+  shareYouTubePlaylist,
 } from '../src/lib/shareLink';
 
 describe('shareLink deep-link builders (#117)', () => {
@@ -29,12 +30,25 @@ describe('shareLink deep-link builders (#117)', () => {
     );
   });
 
-  it('notifies user to share YouTube playlists from YouTube', () => {
+  it('builds music.youtube.com playlist URLs and strips VL prefix', () => {
+    assert.equal(
+      buildYouTubePlaylistShareUrl('VLPL_YT_99'),
+      'https://music.youtube.com/playlist?list=PL_YT_99'
+    );
+    assert.equal(
+      buildYouTubePlaylistShareUrl('PL_RAW_1'),
+      'https://music.youtube.com/playlist?list=PL_RAW_1'
+    );
+  });
+
+  it('notifies user to share from YouTube when ytPlaylistId is missing', () => {
     let captured: any = null;
-    notifyYouTubePlaylistShare((opts) => {
-      captured = opts;
-    }, 'PL_YT_99');
+    shareYouTubePlaylist({
+      title: 'My YT Mix',
+      toast: (opts) => {
+        captured = opts;
+      },
+    });
     assert.equal(captured?.title, 'Share from YouTube');
-    assert.ok(captured?.description?.includes('music.youtube.com/playlist?list=PL_YT_99'));
   });
 });

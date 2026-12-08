@@ -17,6 +17,11 @@ export function buildAlbumShareUrl(origin: string, albumId: string): string {
   return `${base}/album/${encodeURIComponent(albumId)}`;
 }
 
+export function buildYouTubePlaylistShareUrl(ytPlaylistId: string): string {
+  const listId = ytPlaylistId.startsWith('VL') ? ytPlaylistId.slice(2) : ytPlaylistId;
+  return `https://music.youtube.com/playlist?list=${encodeURIComponent(listId)}`;
+}
+
 export interface ShareOrCopyOptions {
   url: string;
   title?: string;
@@ -66,12 +71,22 @@ export async function shareOrCopyLink({
   return 'failed';
 }
 
-export function notifyYouTubePlaylistShare(toast: ShareToastFn, ytPlaylistId?: string): void {
-  toast({
+export function shareYouTubePlaylist(opts: {
+  ytPlaylistId?: string;
+  title?: string;
+  toast?: ShareToastFn;
+}): void {
+  if (opts.ytPlaylistId) {
+    void shareOrCopyLink({
+      url: buildYouTubePlaylistShareUrl(opts.ytPlaylistId),
+      title: opts.title,
+      toast: opts.toast,
+    });
+    return;
+  }
+  opts.toast?.({
     title: 'Share from YouTube',
-    description: ytPlaylistId
-      ? `YouTube playlists must be shared directly from YouTube (music.youtube.com/playlist?list=${ytPlaylistId}).`
-      : 'YouTube playlists must be shared directly from YouTube.',
+    description: 'YouTube playlists must be shared directly from YouTube.',
     variant: 'default',
   });
 }
