@@ -163,6 +163,16 @@ export async function getSessionVisitorData(
   return inFlightVisitorData;
 }
 
+const WEBPO_CLIENTS = new Set(['WEB_REMIX', 'WEB', 'MWEB']);
+
+function decodeVisitorData(visitorData: string): string {
+  try {
+    return decodeURIComponent(visitorData);
+  } catch {
+    return visitorData;
+  }
+}
+
 export async function buildPlayerRequestPayload(
   videoId: string,
   baseContext: any,
@@ -174,17 +184,25 @@ export async function buildPlayerRequestPayload(
   const context = visitorData
     ? { ...baseContext, client: { ...baseContext.client, visitorData } }
     : baseContext;
-  const poToken = await mintPoToken(videoId || visitorData || '');
+  const clientName = String(baseContext?.client?.clientName || '').toUpperCase();
+  const isWebPoClient = WEBPO_CLIENTS.has(clientName);
+  const poToken =
+    isWebPoClient && visitorData ? await mintPoToken(decodeVisitorData(visitorData)) : null;
+
   return {
     context,
     videoId,
     contentCheckOk: true,
     racyCheckOk: true,
-    playbackContext: {
-      contentPlaybackContext: {
-        signatureTimestamp: getCachedSignatureTimestamp() ?? 20150,
-      },
-    },
+    ...(isWebPoClient
+      ? {
+          playbackContext: {
+            contentPlaybackContext: {
+              signatureTimestamp: getCachedSignatureTimestamp() ?? 20150,
+            },
+          },
+        }
+      : {}),
     ...(poToken ? { serviceIntegrityDimensions: { poToken } } : {}),
   };
 }
