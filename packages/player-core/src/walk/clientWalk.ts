@@ -6,6 +6,7 @@ import {
   Track,
 } from '../types';
 import { InnerTubeClient } from '../innertube/client';
+import { decipherAudioFormats } from '../innertube/signatureCipher';
 import { fetchWebPlayerFallback } from '../innertube/webFallback';
 import { NetworkAdapter } from '../adapters/network';
 import {
@@ -45,7 +46,7 @@ async function attemptClient(
     throw new Error(reason);
   }
 
-  const allFormats = [
+  let allFormats = [
     ...(response.streamingData?.formats || []),
     ...(response.streamingData?.adaptiveFormats || []),
   ];
@@ -54,15 +55,24 @@ async function attemptClient(
     response.streamingData?.serverAbrStreamingUrl ||
     (response.streamingData as any)?.server_abr_streaming_url;
 
+  const hasAudioDirectUrl = (formats: AudioFormat[]) =>
+    formats.some(
+      (fmt) =>
+        ([251, 250, 249, 140, 139, 171].includes(fmt.itag) || fmt.mimeType?.toLowerCase().startsWith('audio/')) &&
+        Boolean(fmt.url)
+    );
+
   // Check if response contains direct playable audio formats with URLs
-  const hasDirectAudio = allFormats.some(
-    (fmt) =>
-      ([251, 250, 249, 140, 139, 171].includes(fmt.itag) || fmt.mimeType?.toLowerCase().startsWith('audio/')) &&
-      Boolean(fmt.url)
-  );
+  let hasDirectAudio = hasAudioDirectUrl(allFormats);
 
   // SABR is ONLY valid when formats do not have direct URLs and a serverAbrStreamingUrl exists
   const isSabrClient = !hasDirectAudio && Boolean(serverAbrStreamingUrl);
+
+  // If YouTube returned signatureCipher instead of direct URLs, decipher them via player script
+  if (!hasDirectAudio && !isSabrClient) {
+    allFormats = await decipherAudioFormats(allFormats, innerTubeClient.getNetworkAdapter());
+    hasDirectAudio = hasAudioDirectUrl(allFormats);
+  }
 
   const audioFormats = allFormats
     .filter((fmt) => {

@@ -2,6 +2,7 @@ import { BotGuardClient, getChallenge } from 'bgutils-js/botguard';
 import { WebPoMinter } from 'bgutils-js/webpo';
 import { buildURL, getHeaders } from 'bgutils-js/utils';
 import type { IBotguardClientSideBgChallenge, IntegrityTokenData, WebPoSignalOutput } from 'bgutils-js/shared-types';
+import { getCachedSignatureTimestamp } from './signatureCipher';
 
 const WEB_PO_REQUEST_KEY = 'O43z0dpjhgX20SCx4KAo';
 
@@ -179,7 +180,11 @@ export async function buildPlayerRequestPayload(
     videoId,
     contentCheckOk: true,
     racyCheckOk: true,
-    playbackContext: { contentPlaybackContext: { signatureTimestamp: 20150 } },
+    playbackContext: {
+      contentPlaybackContext: {
+        signatureTimestamp: getCachedSignatureTimestamp() ?? 20150,
+      },
+    },
     ...(poToken ? { serviceIntegrityDimensions: { poToken } } : {}),
   };
 }
