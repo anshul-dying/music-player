@@ -6,6 +6,7 @@
 [![Radix UI](https://img.shields.io/badge/Radix_UI-Primitives-black.svg?style=flat-square)](https://www.radix-ui.com/)
 [![WCAG](https://img.shields.io/badge/WCAG-2.2_AAA%2FAA-success.svg?style=flat-square)](https://www.w3.org/WAI/standards-guidelines/wcag/)
 [![Live Demo](https://img.shields.io/badge/Live_Showcase-GitHub_Pages-black?style=flat-square&logo=github)](https://anshul-dying.github.io/dying-design-system/)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=flat-square&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/anshuldying)
 
 > **A monochrome graphite and dark acrylic design system engineered for high-fidelity audio streaming and precision desktop applications.**
 
@@ -246,6 +247,12 @@ Applications consuming `@mp/dying` can import the shared ESLint enforcement pres
 - `Button`, `IconButton`, `Box`, and `Text` support `asChild` (Radix `Slot`) and expose `data-slot` attributes.
 - `Text` supports `tabular` (`tabular-nums`) for aligned timestamps, durations, and metrics.
 - `SegmentedControl` uses Framer Motion `layoutId` spring-physics pill transitions.
+
+---
+
+## Support
+
+If you find this design system useful, consider supporting its development: [buymeacoffee.com/anshuldying](https://buymeacoffee.com/anshuldying)
 
 ---
 

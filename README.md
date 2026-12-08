@@ -16,6 +16,7 @@
 [![Next.js](https://img.shields.io/badge/Next.js-15-black.svg?style=for-the-badge&labelColor=0d1117)](https://nextjs.org/)
 [![Fastify](https://img.shields.io/badge/Fastify-5-black.svg?style=for-the-badge&labelColor=0d1117)](https://fastify.dev/)
 [![Package Manager](https://img.shields.io/badge/pnpm-10-f69220.svg?style=for-the-badge&labelColor=0d1117)](https://pnpm.io/)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy_Me_a_Coffee-FFDD00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/anshuldying)
 
 <br/>
 
@@ -255,5 +256,11 @@ GaneGan is an independent, community-developed client application and is **not**
 <h1><a id="license"></a>License</h1>
 
 This project is open-source software licensed under the **[MIT License](./LICENSE)**.
+
+---
+
+### Support
+
+If you find GaneGan useful, you can support its development here: [buymeacoffee.com/anshuldying](https://buymeacoffee.com/anshuldying)
 
 </div>
