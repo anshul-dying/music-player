@@ -168,9 +168,7 @@ export class ShakaMseAudioDriver implements AudioDriver {
       this.setState('paused');
     } catch (err: any) {
       this.setState('error');
-      const error = new Error(`[ShakaMseAudioDriver] Failed to load stream: ${err?.message || err}`);
-      this.emit('error', error);
-      throw error;
+      throw new Error(`[ShakaMseAudioDriver] Failed to load stream: ${err?.message || err}`);
     }
   }
 

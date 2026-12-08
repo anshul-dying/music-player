@@ -41,6 +41,7 @@ export function attachShakaEventListeners(
     callbacks.emit('ended');
   });
   addEl('error', () => {
+    if (callbacks.getState() === 'loading') return;
     const mediaErr = mediaElement.error;
     const error = new Error(`[MediaElement Error] Code ${mediaErr?.code}: ${mediaErr?.message}`);
     callbacks.setState('error');
@@ -49,6 +50,7 @@ export function attachShakaEventListeners(
 
   if (player) {
     (player as any).addEventListener('error', (event: any) => {
+      if (callbacks.getState() === 'loading') return;
       const detail = event?.detail;
       const err = new Error(`[Shaka Error ${detail?.code}] ${detail?.message || 'Playback error'}`);
       callbacks.setState('error');
