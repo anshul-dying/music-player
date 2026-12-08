@@ -68,8 +68,12 @@ export default function PlaylistPage() {
   const isLoading = Boolean(playlistId) && isPending && !playlistData;
   const error = queryError instanceof Error ? queryError.message : queryError ? 'Failed to load playlist' : null;
 
+  const ownedPlaylist = playlists.find((p) => p.id === playlistId);
   const renderTrackMenu = useTrackMenu({
-    playlistId: isLibraryPlaylistId(playlistId) ? playlistId : undefined,
+    playlistId:
+      ownedPlaylist && ownedPlaylist.source !== 'youtube' && isLibraryPlaylistId(playlistId)
+        ? playlistId
+        : undefined,
     onRemovedFromPlaylist: (removed) => {
       queryClient.setQueryData(queryKeys.playlist(playlistId), (prev: typeof playlistData) =>
         prev
@@ -164,14 +168,15 @@ export default function PlaylistPage() {
   }
 
   const isLikedPlaylist = playlistId === 'liked';
-  const ownedPlaylist = playlists.find((p) => p.id === playlistId);
   const isYouTubePlaylist =
     !isLikedPlaylist &&
-    (ownedPlaylist?.source === 'youtube' || !isLibraryPlaylistId(playlistId));
+    (ownedPlaylist?.source === 'youtube' ||
+      (Boolean(ownedPlaylist) && !isLibraryPlaylistId(playlistId)) ||
+      (!ownedPlaylist && !isLibraryPlaylistId(playlistId)));
   const canDeletePlaylist =
     !isLikedPlaylist &&
     isLibraryPlaylistId(playlistId) &&
-    ownedPlaylist?.source !== 'youtube';
+    Boolean(ownedPlaylist && ownedPlaylist.source !== 'youtube');
 
   return (
     <Container size="xl" className="py-6 px-4 sm:px-6 pb-24">
