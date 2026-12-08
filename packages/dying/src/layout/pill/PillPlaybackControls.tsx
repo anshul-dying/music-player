@@ -33,8 +33,8 @@ export const PillPlaybackControls: React.FC<PillPlaybackControlsProps> = ({
           onClick={onToggleShuffle}
           aria-label="Shuffle"
           className={cn(
-            "hidden md:inline-flex text-text-tertiary hover:text-white",
-            isShuffle && "text-white"
+            "hidden md:inline-flex text-text-tertiary hover:text-text-primary",
+            isShuffle && "text-text-primary"
           )}
         >
           <Shuffle className="h-3.5 w-3.5" />
@@ -46,7 +46,7 @@ export const PillPlaybackControls: React.FC<PillPlaybackControlsProps> = ({
         size="xs"
         onClick={onPrevious}
         aria-label="Previous track"
-        className="text-text-secondary hover:text-white"
+        className="text-text-secondary hover:text-text-primary"
       >
         <SkipBack className="h-4 w-4 fill-current" />
       </SpringButton>
@@ -64,7 +64,7 @@ export const PillPlaybackControls: React.FC<PillPlaybackControlsProps> = ({
         size="xs"
         onClick={onNext}
         aria-label="Next track"
-        className="text-text-secondary hover:text-white"
+        className="text-text-secondary hover:text-text-primary"
       >
         <SkipForward className="h-4 w-4 fill-current" />
       </SpringButton>
@@ -76,8 +76,8 @@ export const PillPlaybackControls: React.FC<PillPlaybackControlsProps> = ({
           onClick={onToggleRepeat}
           aria-label="Repeat mode"
           className={cn(
-            "hidden md:inline-flex text-text-tertiary hover:text-white",
-            repeatMode !== "off" && "text-white"
+            "hidden md:inline-flex text-text-tertiary hover:text-text-primary",
+            repeatMode !== "off" && "text-text-primary"
           )}
         >
           <Repeat className="h-3.5 w-3.5" />

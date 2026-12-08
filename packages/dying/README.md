@@ -222,12 +222,30 @@ Dying guarantees mathematical WCAG compliance across its **Monochrome Graphite S
 # Typecheck
 pnpm typecheck
 
-# Run test suites (Component & Architectural Enforcement tests)
+# Run test suites (Tokens, DOM/A11y with happy-dom + Testing Library, & Enforcement)
 pnpm test
 
-# Linting
+# Linting (ESLint + 300-line cap + no hardcoded hexes)
 pnpm lint
+
+# Token pipeline (regenerate or verify theme.css from src/tokens/tokens.json)
+pnpm tokens:generate
+pnpm tokens:check
+
+# Storybook
+pnpm storybook
+pnpm build-storybook
 ```
+
+### Shared ESLint Enforcement Preset
+
+Applications consuming `@mp/dying` can import the shared ESLint enforcement preset (`createDyingEnforcementConfig` from `@mp/dying/eslint-preset`) to block raw HTML `<button>`/`<input>`/`<textarea>`/`<select>`, inline `style={...}`, arbitrary Tailwind hex classes, and competing UI libraries.
+
+### Polymorphism & Optical Precision
+
+- `Button`, `IconButton`, `Box`, and `Text` support `asChild` (Radix `Slot`) and expose `data-slot` attributes.
+- `Text` supports `tabular` (`tabular-nums`) for aligned timestamps, durations, and metrics.
+- `SegmentedControl` uses Framer Motion `layoutId` spring-physics pill transitions.
 
 ---
 

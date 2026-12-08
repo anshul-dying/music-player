@@ -36,7 +36,7 @@ export const SidebarBrand: React.FC<SidebarBrandProps> = ({
               {title}
             </span>
             {badge && (
-              <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/80">
+              <span className="shrink-0 rounded bg-[var(--state-hover)] px-1.5 py-0.5 text-[10px] font-medium text-text-secondary">
                 {badge}
               </span>
             )}

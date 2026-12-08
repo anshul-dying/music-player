@@ -163,7 +163,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             size="sm"
             onClick={onShuffleToggle}
             aria-label="Shuffle"
-            className={cn("text-text-secondary", isShuffle && "text-white font-bold")}
+            className={cn("text-text-secondary", isShuffle && "text-text-primary font-bold")}
           >
             <Shuffle size={16} />
           </SpringButton>
@@ -173,7 +173,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             size="sm"
             onClick={onPrevious}
             aria-label="Previous track"
-            className="text-text-secondary hover:text-white"
+            className="text-text-secondary hover:text-text-primary"
           >
             <SkipBack size={18} className="fill-current" />
           </SpringButton>
@@ -191,7 +191,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             size="sm"
             onClick={onNext}
             aria-label="Next track"
-            className="text-text-secondary hover:text-white"
+            className="text-text-secondary hover:text-text-primary"
           >
             <SkipForward size={18} className="fill-current" />
           </SpringButton>
@@ -201,7 +201,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             size="sm"
             onClick={onRepeatToggle}
             aria-label="Repeat mode"
-            className={cn("text-text-secondary", repeatMode !== "off" && "text-white font-bold")}
+            className={cn("text-text-secondary", repeatMode !== "off" && "text-text-primary font-bold")}
           >
             <Repeat size={16} />
           </SpringButton>
@@ -242,7 +242,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
           size="sm"
           onClick={onLyricsToggle}
           aria-label="Toggle Lyrics"
-          className={cn("text-text-secondary hover:text-white", showLyrics && "text-white font-bold bg-white/10")}
+          className={cn("text-text-secondary hover:text-text-primary", showLyrics && "text-text-primary font-bold bg-surface-active")}
         >
           <Mic2 size={16} />
         </SpringButton>
@@ -252,7 +252,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
           size="sm"
           onClick={onQueueToggle}
           aria-label="Toggle Queue"
-          className={cn("text-text-secondary hover:text-white", showQueue && "text-white font-bold bg-white/10")}
+          className={cn("text-text-secondary hover:text-text-primary", showQueue && "text-text-primary font-bold bg-surface-active")}
         >
           <ListMusic size={16} />
         </SpringButton>
@@ -262,7 +262,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
             type="button"
             onClick={onMuteToggle}
             aria-label={isMuted ? "Unmute" : "Mute"}
-            className="text-text-secondary hover:text-white transition-colors p-1 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-focus"
+            className="text-text-secondary hover:text-text-primary transition-colors p-1 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-focus"
           >
             <VolumeIcon size={16} />
           </button>
@@ -284,7 +284,7 @@ export const PlayerBar: React.FC<PlayerBarProps> = ({
           size="sm"
           onClick={onToggleExpand || onExpandNowPlaying}
           aria-label={isExpanded ? "Collapse now playing" : "Expand now playing"}
-          className="text-text-secondary hover:text-white"
+          className="text-text-secondary hover:text-text-primary"
         >
           {isExpanded ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
         </SpringButton>

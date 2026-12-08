@@ -1,4 +1,5 @@
 import React from "react";
+import { Slot } from "radix-ui";
 import { cn } from "../utils/cn";
 import { Spinner } from "./Spinner";
 
@@ -10,23 +11,24 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   leftIcon?: React.ReactNode;
   rightIcon?: React.ReactNode;
   fullWidth?: boolean;
+  asChild?: boolean;
 }
 
 const variantStyles = {
   primary:
-    "bg-text-primary text-text-inverse font-semibold hover:opacity-90 active:opacity-80 shadow-md shadow-black/30",
+    "bg-text-primary text-text-inverse font-semibold hover:opacity-90 active:opacity-80 shadow-md shadow-black/25",
   accent:
     "bg-brand-primary text-brand-on-primary font-semibold hover:bg-brand-hover shadow-md shadow-brand-glow",
   secondary:
     "bg-surface-active text-text-primary font-medium hover:bg-surface-hover active:bg-surface border border-border-subtle",
   glass:
-    "bg-glass-frosted text-text-primary font-medium backdrop-blur-xl border border-border-subtle hover:bg-surface-hover hover:border-border-muted shadow-md shadow-black/40 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-white/[0.2] before:to-transparent",
+    "bg-glass-frosted text-text-primary font-medium backdrop-blur-xl border border-border-subtle hover:bg-surface-hover hover:border-border-muted shadow-md shadow-black/20 before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-[var(--specular-highlight,rgba(255,255,255,0.2))] before:to-transparent",
   ghost:
     "bg-transparent text-text-secondary hover:text-text-primary hover:bg-[var(--state-hover)] active:bg-[var(--state-pressed)]",
   outline:
     "border border-border-muted bg-transparent text-text-primary hover:bg-[var(--state-hover)] hover:border-border-focus active:bg-[var(--state-pressed)]",
   danger:
-    "bg-status-error text-white font-semibold hover:bg-rose-600 active:bg-rose-700 shadow-md shadow-rose-950/40",
+    "bg-status-error text-white font-semibold hover:bg-rose-600 active:bg-rose-700 shadow-md shadow-rose-950/30",
   pill:
     "bg-surface-active text-text-primary font-medium hover:bg-surface-hover active:bg-surface rounded-full",
 };
@@ -52,28 +54,49 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
       leftIcon,
       rightIcon,
       fullWidth = false,
+      asChild = false,
       disabled,
       ...props
     },
     ref
   ) => {
     const isDisabled = disabled || isLoading;
+    const classes = cn(
+      "dying-touch-target relative inline-flex items-center justify-center font-medium transition-all duration-200 ease-[var(--spring-tactile)] select-none cursor-pointer whitespace-nowrap",
+      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
+      "active:scale-[0.98]",
+      variantStyles[variant],
+      sizeStyles[size],
+      fullWidth && "w-full",
+      isDisabled && "cursor-not-allowed opacity-50 active:scale-100",
+      className
+    );
+
+    if (asChild) {
+      return (
+        <Slot.Root
+          ref={ref as React.Ref<HTMLElement>}
+          data-slot="button"
+          data-variant={variant}
+          data-size={size}
+          aria-disabled={isDisabled || undefined}
+          className={classes}
+          {...props}
+        >
+          {children}
+        </Slot.Root>
+      );
+    }
 
     return (
       <button
         ref={ref}
         type={type}
         disabled={isDisabled}
-        className={cn(
-          "dying-touch-target relative inline-flex items-center justify-center font-medium transition-all duration-200 select-none cursor-pointer whitespace-nowrap",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas",
-          "active:scale-[0.98]",
-          variantStyles[variant],
-          sizeStyles[size],
-          fullWidth && "w-full",
-          isDisabled && "cursor-not-allowed opacity-50 active:scale-100",
-          className
-        )}
+        data-slot="button"
+        data-variant={variant}
+        data-size={size}
+        className={classes}
         {...props}
       >
         {isLoading ? (

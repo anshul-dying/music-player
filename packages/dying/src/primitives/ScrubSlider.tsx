@@ -140,14 +140,14 @@ export const ScrubSlider = React.forwardRef<
           <SliderPrimitive.Track
             ref={trackRef}
             className={cn(
-              "relative w-full grow overflow-hidden rounded-full bg-white/[0.12] transition-all duration-150 ease-out",
+              "relative w-full grow overflow-hidden rounded-full bg-border-muted transition-all duration-150 ease-out",
               heightClasses[size]
             )}
           >
             {/* Buffered progress track */}
             {buffered > 0 && (
               <div
-                className="absolute inset-y-0 left-0 bg-white/[0.22] transition-all duration-200"
+                className="absolute inset-y-0 left-0 bg-[var(--state-pressed)] transition-all duration-200"
                 style={{ width: `${Math.min(100, Math.max(0, buffered))}%` }}
               />
             )}

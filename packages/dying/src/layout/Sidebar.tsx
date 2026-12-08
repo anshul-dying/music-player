@@ -51,7 +51,7 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
             disabled && "cursor-not-allowed opacity-50"
           )}
         >
-          <Search className="h-3.5 w-3.5 shrink-0 text-text-tertiary transition-colors group-focus-within:text-white" />
+          <Search className="h-3.5 w-3.5 shrink-0 text-text-tertiary transition-colors group-focus-within:text-text-primary" />
           <input
             ref={ref}
             type="text"
@@ -69,13 +69,13 @@ export const SearchInput = React.forwardRef<HTMLInputElement, SearchInputProps>(
             <button
               type="button"
               onClick={onClear}
-              className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-text-tertiary hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-focus"
+              className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-text-tertiary hover:bg-[var(--state-hover)] hover:text-text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-focus"
               aria-label="Clear search"
             >
               <X className="h-3 w-3" />
             </button>
           ) : shortcutBadge ? (
-            <kbd className="pointer-events-none shrink-0 rounded border border-border-subtle bg-white/5 px-1 py-0.5 text-[9px] font-mono text-text-tertiary">
+            <kbd className="pointer-events-none shrink-0 rounded border border-border-subtle bg-[var(--state-hover)] px-1 py-0.5 text-[9px] font-mono text-text-tertiary">
               {shortcutBadge}
             </kbd>
           ) : null}

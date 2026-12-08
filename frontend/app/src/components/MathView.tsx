@@ -24,7 +24,7 @@ export function MathView({ math, block = false, className = '' }: MathViewProps)
   if (block) {
     return (
       <div
-        className={`my-2 overflow-x-auto py-1 text-text-primary ${className}`}
+        className={`my-2 overflow-x-auto py-1 text-inherit ${className}`}
         dangerouslySetInnerHTML={{ __html: html }}
       />
     );
@@ -32,7 +32,7 @@ export function MathView({ math, block = false, className = '' }: MathViewProps)
 
   return (
     <span
-      className={`inline-block align-baseline mx-0.5 text-text-primary ${className}`}
+      className={`inline-block align-baseline mx-0.5 text-inherit ${className}`}
       dangerouslySetInnerHTML={{ __html: html }}
     />
   );

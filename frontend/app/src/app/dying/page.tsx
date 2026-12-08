@@ -21,6 +21,9 @@ import {
   Separator,
   Button,
   Badge,
+  Switch,
+  SegmentedControl,
+  useTheme,
 } from '@mp/dying';
 import { ComponentsSection } from './components/ComponentsSection';
 import { MathSection } from './components/MathSection';
@@ -39,22 +42,19 @@ function DyingPortalContent() {
   const initialTab = validTabs.includes(tabParam || '') ? tabParam! : 'components';
   const [activeTab, setActiveTab] = useState<string>(initialTab);
 
-  // Component states
-  const [currentTheme, setCurrentTheme] = useState<'dark' | 'oled' | 'light'>('dark');
+  // Live Theme & A11y Inspector state via @mp/dying ThemeProvider
+  const {
+    resolvedTheme,
+    setTheme,
+    reduceTransparency,
+    setReduceTransparency,
+    dynamicAccentEnabled,
+    setDynamicAccentEnabled,
+  } = useTheme();
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
     router.replace(`/dying?tab=${tab}`, { scroll: false });
-  };
-
-  const handleThemeChange = (newTheme: 'dark' | 'oled' | 'light') => {
-    setCurrentTheme(newTheme);
-    document.documentElement.setAttribute('data-theme', newTheme);
-    if (newTheme === 'light') {
-      document.documentElement.classList.remove('dark');
-    } else {
-      document.documentElement.classList.add('dark');
-    }
   };
 
   return (
@@ -74,40 +74,32 @@ function DyingPortalContent() {
             <Badge variant="accent" size="sm">DYING v2.0</Badge>
           </div>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs text-text-tertiary hidden sm:inline">Theme:</span>
-            <div className="flex rounded-lg border border-border-subtle bg-surface p-0.5">
-              <Button
-                variant={currentTheme === 'dark' ? 'primary' : 'ghost'}
-                size="xs"
-                onClick={() => handleThemeChange('dark')}
-                leftIcon={<Moon size={13} />}
-                className="h-7 px-2"
-                aria-label="Switch to Dark theme"
-              >
-                <span className="hidden sm:inline">Dark</span>
-              </Button>
-              <Button
-                variant={currentTheme === 'oled' ? 'primary' : 'ghost'}
-                size="xs"
-                onClick={() => handleThemeChange('oled')}
-                leftIcon={<Disc size={13} />}
-                className="h-7 px-2"
-                aria-label="Switch to OLED theme"
-              >
-                <span className="hidden sm:inline">OLED</span>
-              </Button>
-              <Button
-                variant={currentTheme === 'light' ? 'primary' : 'ghost'}
-                size="xs"
-                onClick={() => handleThemeChange('light')}
-                leftIcon={<Sun size={13} />}
-                className="h-7 px-2"
-                aria-label="Switch to Light theme"
-              >
-                <span className="hidden sm:inline">Light</span>
-              </Button>
+          <div className="flex items-center gap-3">
+            <div className="hidden md:flex items-center gap-2 border-r border-border-subtle pr-3">
+              <Switch
+                checked={reduceTransparency}
+                onCheckedChange={setReduceTransparency}
+                aria-label="Toggle reduce transparency"
+              />
+              <span className="text-xs text-text-secondary">Solid Glass</span>
+              <Switch
+                checked={dynamicAccentEnabled}
+                onCheckedChange={setDynamicAccentEnabled}
+                aria-label="Toggle dynamic accent"
+              />
+              <span className="text-xs text-text-secondary">Dynamic Accent</span>
             </div>
+            <SegmentedControl
+              size="sm"
+              value={resolvedTheme}
+              onValueChange={(val) => setTheme(val)}
+              aria-label="Theme selector"
+              options={[
+                { value: 'dark', label: 'Dark', icon: <Moon size={12} /> },
+                { value: 'oled', label: 'OLED', icon: <Disc size={12} /> },
+                { value: 'light', label: 'Light', icon: <Sun size={12} /> },
+              ]}
+            />
           </div>
         </div>
 
@@ -185,7 +177,7 @@ function DyingPortalContent() {
 
         {activeTab === 'components' && <ComponentsSection />}
         {activeTab === 'material3' && <Material3ShowcaseSection />}
-        {activeTab === 'math' && <MathSection currentTheme={currentTheme} />}
+        {activeTab === 'math' && <MathSection currentTheme={resolvedTheme} />}
         {activeTab === 'tokens' && <TokensSection />}
         {activeTab === 'checklist' && <ChecklistSection />}
         {activeTab === 'audio' && <MusicSection />}

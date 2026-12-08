@@ -8,7 +8,7 @@ import { SHOW_ON_ROW_HOVER } from "../music/revealOnRowHover";
 
 const MORE_BUTTON_CLASS = cn(
   "flex h-8 w-8 items-center justify-center rounded-full text-text-secondary transition-all cursor-pointer",
-  "hover:text-white hover:bg-white/[0.1] active:scale-95",
+  "hover:text-text-primary hover:bg-[var(--state-hover)] active:scale-95",
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
 );
 
@@ -112,7 +112,7 @@ export const QuickPickRow = React.forwardRef<HTMLDivElement, QuickPickRowProps>(
                 loading="lazy"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center bg-white/[0.04] text-text-tertiary">
+              <div className="flex h-full w-full items-center justify-center bg-[var(--state-hover)] text-text-tertiary">
                 <Music2 size={20} className="stroke-1" />
               </div>
             )}
@@ -152,7 +152,7 @@ export const QuickPickRow = React.forwardRef<HTMLDivElement, QuickPickRowProps>(
 
           {/* Title and Artist */}
           <div className="flex flex-col min-w-0 justify-center">
-            <span className="text-sm font-medium text-text-primary truncate leading-tight group-hover:text-white transition-colors">
+            <span className="text-sm font-medium text-text-primary truncate leading-tight group-hover:text-text-primary transition-colors">
               {track.title}
             </span>
             <span className="text-xs text-text-secondary truncate mt-1 leading-tight group-hover:text-text-primary/80 transition-colors">
@@ -162,7 +162,7 @@ export const QuickPickRow = React.forwardRef<HTMLDivElement, QuickPickRowProps>(
                     e.stopPropagation();
                     onArtistClick(track.artist, track.artistId, e);
                   }}
-                  className="hover:text-white hover:underline cursor-pointer"
+                  className="hover:text-text-primary hover:underline cursor-pointer"
                 >
                   {track.artist}
                 </span>
@@ -178,7 +178,7 @@ export const QuickPickRow = React.forwardRef<HTMLDivElement, QuickPickRowProps>(
                         e.stopPropagation();
                         onAlbumClick(track.album!, track.albumId, e);
                       }}
-                      className="hover:text-white hover:underline cursor-pointer"
+                      className="hover:text-text-primary hover:underline cursor-pointer"
                     >
                       {track.album}
                     </span>
@@ -200,7 +200,7 @@ export const QuickPickRow = React.forwardRef<HTMLDivElement, QuickPickRowProps>(
               onClick={handleQueueClick}
               className={cn(
                 "flex h-8 w-8 items-center justify-center rounded-full text-text-secondary transition-all cursor-pointer",
-                "hover:text-white hover:bg-white/[0.1] active:scale-95",
+                "hover:text-text-primary hover:bg-[var(--state-hover)] active:scale-95",
                 "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
               )}
             >

@@ -86,25 +86,9 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
   const dynamicAccentKey = `${storageKey}-dynamic-accent`;
   const reduceTransparencyKey = `${storageKey}-reduce-transparency`;
 
-  const [theme, setThemeState] = useState<Theme>(() => {
-    if (typeof window === "undefined") return defaultTheme;
-    try {
-      const stored = localStorage.getItem(storageKey);
-      if (stored && ["dark", "oled", "light", "system"].includes(stored)) {
-        return stored as Theme;
-      }
-    } catch {
-      // Storage access blocked or unavailable
-    }
-    return defaultTheme;
-  });
-
-  const [dynamicAccentEnabled, setDynamicAccentState] = useState<boolean>(() =>
-    readStoredBoolean(dynamicAccentKey, true)
-  );
-  const [reduceTransparency, setReduceTransparencyState] = useState<boolean>(() =>
-    readStoredBoolean(reduceTransparencyKey, false)
-  );
+  const [theme, setThemeState] = useState<Theme>(defaultTheme);
+  const [dynamicAccentEnabled, setDynamicAccentState] = useState<boolean>(true);
+  const [reduceTransparency, setReduceTransparencyState] = useState<boolean>(false);
   const [dynamicSeedUrl, setDynamicSeedUrl] = useState<string | null>(null);
 
   const getSystemTheme = useCallback((): ResolvedTheme => {
@@ -114,12 +98,23 @@ export const ThemeProvider: React.FC<ThemeProviderProps> = ({
       : "dark";
   }, []);
 
-  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(() => {
-    if (theme === "system") {
-      return getSystemTheme();
+  const [resolvedTheme, setResolvedTheme] = useState<ResolvedTheme>(
+    defaultTheme === "system" ? "dark" : defaultTheme
+  );
+
+  // Hydrate persisted preferences after mount to prevent SSR/client hydration mismatches
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(storageKey);
+      if (stored && ["dark", "oled", "light", "system"].includes(stored)) {
+        setThemeState(stored as Theme);
+      }
+    } catch {
+      // Storage access blocked or unavailable
     }
-    return theme;
-  });
+    setDynamicAccentState(readStoredBoolean(dynamicAccentKey, true));
+    setReduceTransparencyState(readStoredBoolean(reduceTransparencyKey, false));
+  }, [storageKey, dynamicAccentKey, reduceTransparencyKey]);
 
   // Synchronize resolvedTheme and DOM data-theme attribute
   useEffect(() => {

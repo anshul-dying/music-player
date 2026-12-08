@@ -101,9 +101,9 @@ export function Material3ShowcaseSection() {
           </CardHeader>
           <CardContent className="space-y-5">
             <div className="flex items-center justify-between gap-4">
-              <div className="space-y-0.5">
-                <Text size="sm" className="font-medium">Dynamic Album Accent</Text>
-                <Text variant="secondary" size="xs">
+              <div className="flex flex-col gap-1">
+                <Text as="p" size="sm" className="font-medium">Dynamic Album Accent</Text>
+                <Text as="p" variant="secondary" size="xs">
                   Extracts WCAG-safe OKLCH accent tokens from artwork
                 </Text>
               </div>
@@ -141,9 +141,9 @@ export function Material3ShowcaseSection() {
             <Separator />
 
             <div className="flex items-center justify-between gap-4">
-              <div className="space-y-0.5">
-                <Text size="sm" className="font-medium">Reduce Transparency</Text>
-                <Text variant="secondary" size="xs">
+              <div className="flex flex-col gap-1">
+                <Text as="p" size="sm" className="font-medium">Reduce Transparency</Text>
+                <Text as="p" variant="secondary" size="xs">
                   Replaces acrylic blur surfaces with solid elevation tokens
                 </Text>
               </div>

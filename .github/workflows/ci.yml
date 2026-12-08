@@ -79,6 +79,9 @@ jobs:
       - name: Enforce 300-line limits
         run: pnpm check:lines
 
+      - name: Verify design tokens sync
+        run: pnpm --filter @mp/dying tokens:check
+
       - name: Type check workspace
         run: pnpm typecheck
 

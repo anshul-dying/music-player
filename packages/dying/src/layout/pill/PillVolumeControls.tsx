@@ -30,7 +30,7 @@ export const PillVolumeControls: React.FC<PillVolumeControlsProps> = ({
         type="button"
         onClick={onToggleMute}
         aria-label={isMuted ? "Unmute" : "Mute"}
-        className="text-text-secondary hover:text-white transition-colors p-1 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-focus"
+        className="text-text-secondary hover:text-text-primary transition-colors p-1 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-focus"
       >
         <VolumeIcon className="h-3.5 w-3.5" />
       </button>

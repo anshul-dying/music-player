@@ -1,12 +1,15 @@
 import React from "react";
+import { Slot } from "radix-ui";
 import { cn } from "../utils/cn";
 
 export interface TextProps extends React.HTMLAttributes<HTMLElement> {
   as?: React.ElementType;
+  asChild?: boolean;
   variant?: "primary" | "secondary" | "tertiary" | "kicker" | "muted" | "accent";
   size?: "xs" | "sm" | "base" | "lg" | "xl" | "2xl";
   weight?: "normal" | "medium" | "semibold" | "bold";
   truncate?: boolean;
+  tabular?: boolean;
 }
 
 const variantClasses = {
@@ -15,7 +18,7 @@ const variantClasses = {
   tertiary: "text-text-tertiary",
   kicker: "text-text-kicker uppercase tracking-wider font-semibold",
   muted: "text-text-secondary/70",
-  accent: "text-white font-medium",
+  accent: "text-text-primary font-medium",
 };
 
 const sizeClasses = {
@@ -38,30 +41,35 @@ export const Text = React.forwardRef<HTMLElement, TextProps>(
   (
     {
       as: Component = "span",
+      asChild = false,
       className,
       variant = "primary",
       size = "base",
       weight,
       truncate = false,
+      tabular = false,
       children,
       ...props
     },
     ref
   ) => {
+    const Comp = asChild ? Slot.Root : Component;
     return (
-      <Component
+      <Comp
         ref={ref}
+        data-slot="text"
         className={cn(
           variantClasses[variant],
           sizeClasses[size],
           weight && weightClasses[weight],
           truncate && "truncate block",
+          tabular && "tabular-nums",
           className
         )}
         {...props}
       >
         {children}
-      </Component>
+      </Comp>
     );
   }
 );

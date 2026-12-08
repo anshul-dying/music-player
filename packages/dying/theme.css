@@ -1,5 +1,10 @@
 @import "./src/styles/elevation-and-states.css";
+@import "./src/styles/utilities.css";
 @source "./src";
+
+/* AUTO-GENERATED FROM src/tokens/tokens.json — DO NOT EDIT MANUALLY.
+ * Run `pnpm --filter @mp/dying tokens:generate` to regenerate.
+ */
 
 @theme {
   /* 10-Step Monochrome Graphite Scale */
@@ -83,7 +88,6 @@
 
 :root,
 [data-theme="dark"] {
-  /* Monochrome Graphite Foundation (Default Dark) */
   --canvas: #141416;
   --sidebar: #121214;
   --surface: #1e1e22;
@@ -102,24 +106,20 @@
   --glass-frosted: rgba(30, 30, 34, 0.85);
   --glass-elevated: rgba(30, 30, 34, 0.92);
 
-  /* Brand Theme Tokens (Dark Mode) */
   --brand-primary: #FF6A4D;
   --brand-hover: #ff856c;
   --brand-subtle: rgba(255, 106, 77, 0.15);
   --brand-glow: rgba(255, 106, 77, 0.25);
 
-  /* Acrylic Glass Refraction */
   --acrylic-ultra-thin: rgba(255, 255, 255, 0.03);
   --acrylic-thin: rgba(255, 255, 255, 0.06);
   --acrylic-regular: rgba(30, 30, 34, 0.85);
   --acrylic-thick: rgba(30, 30, 34, 0.95);
 
-  /* Specular Highlight */
   --specular-border: rgba(255, 255, 255, 0.08);
   --specular-highlight: rgba(255, 255, 255, 0.16);
   --specular-shadow: inset 0 1px 0 0 var(--specular-highlight), inset 0 0 0 1px var(--specular-border);
 
-  /* Spring Physics Bezier Curves */
   --spring-snappy: cubic-bezier(0.19, 1, 0.22, 1);
   --spring-smooth: cubic-bezier(0.16, 1, 0.3, 1);
   --spring-tactile: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -127,7 +127,6 @@
 }
 
 [data-theme="oled"] {
-  /* True Pure Black OLED Theme */
   --canvas: #000000;
   --sidebar: #000000;
   --surface: #101012;
@@ -146,15 +145,17 @@
   --glass-frosted: rgba(16, 16, 18, 0.90);
   --glass-elevated: rgba(16, 16, 18, 0.96);
 
-  /* Brand Theme Tokens (OLED Mode) */
   --brand-primary: #FF6A4D;
   --brand-hover: #ff856c;
   --brand-subtle: rgba(255, 106, 77, 0.20);
   --brand-glow: rgba(255, 106, 77, 0.30);
+
+  --specular-border: rgba(255, 255, 255, 0.12);
+  --specular-highlight: rgba(255, 255, 255, 0.18);
+  --specular-shadow: inset 0 1px 0 0 var(--specular-highlight), inset 0 0 0 1px var(--specular-border);
 }
 
 [data-theme="light"] {
-  /* Clean Light Theme Alternative */
   --canvas: #f7f7f8;
   --sidebar: #f0f0f2;
   --surface: #ffffff;
@@ -173,115 +174,12 @@
   --glass-frosted: rgba(255, 255, 255, 0.85);
   --glass-elevated: rgba(255, 255, 255, 0.95);
 
-  /* Brand Theme Tokens (Light Mode - Deep Vermillion for High Contrast) */
   --brand-primary: #D6452B;
   --brand-hover: #b83820;
   --brand-subtle: rgba(214, 69, 43, 0.12);
   --brand-glow: rgba(214, 69, 43, 0.18);
-}
 
-/* Dying Design System Utility Classes */
-.dying-glass {
-  background-color: var(--glass-frosted);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid var(--border-subtle);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
-}
-
-.dying-acrylic {
-  background-color: var(--glass-frosted);
-  backdrop-filter: blur(24px) saturate(140%);
-  -webkit-backdrop-filter: blur(24px) saturate(140%);
-  border: 1px solid var(--border-subtle);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
-}
-
-.dying-acrylic-elevated {
-  background-color: var(--glass-elevated);
-  backdrop-filter: blur(32px) saturate(150%);
-  -webkit-backdrop-filter: blur(32px) saturate(150%);
-  border: 1px solid var(--border-muted);
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.18), 0 16px 40px rgba(0, 0, 0, 0.7);
-}
-
-.dying-lyrics-glow {
-  text-shadow: 0 0 20px var(--dying-aura-primary, rgba(255, 255, 255, 0.6)), 0 0 40px var(--dying-aura-secondary, rgba(255, 255, 255, 0.2));
-}
-
-/* Standardized Accessible Focus Ring */
-.dying-focus-ring {
-  outline: none;
-}
-.dying-focus-ring:focus-visible {
-  outline: 2px solid var(--border-focus);
-  outline-offset: 2px;
-}
-
-/* WCAG Accessibility & Reduced Motion */
-@media (prefers-reduced-motion: reduce) {
-  *, ::before, ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-/* Apple Music Sleek Overlay Scrollbar */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: color-mix(in oklch, var(--text-primary, #ffffff) 16%, transparent);
-  border-radius: 9999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: color-mix(in oklch, var(--text-primary, #ffffff) 35%, transparent);
-  background-clip: content-box;
-}
-* {
-  scrollbar-width: thin;
-  scrollbar-color: color-mix(in oklch, var(--text-primary, #ffffff) 16%, transparent) transparent;
-}
-
-/* Theme-Aware Autofill Consistency */
-input:-webkit-autofill,
-input:-webkit-autofill:hover,
-input:-webkit-autofill:focus,
-input:-webkit-autofill:active,
-textarea:-webkit-autofill,
-textarea:-webkit-autofill:hover,
-textarea:-webkit-autofill:focus,
-textarea:-webkit-autofill:active,
-select:-webkit-autofill,
-select:-webkit-autofill:hover,
-select:-webkit-autofill:focus,
-select:-webkit-autofill:active {
-  -webkit-box-shadow: 0 0 0 1000px var(--surface, #1e1e22) inset !important;
-  -webkit-text-fill-color: var(--text-primary, #ffffff) !important;
-  caret-color: var(--text-primary, #ffffff) !important;
-  transition: background-color 5000s ease-in-out 0s;
-  color-scheme: dark;
-}
-
-[data-theme="light"] input:-webkit-autofill,
-[data-theme="light"] input:-webkit-autofill:hover,
-[data-theme="light"] input:-webkit-autofill:focus,
-[data-theme="light"] input:-webkit-autofill:active,
-[data-theme="light"] textarea:-webkit-autofill,
-[data-theme="light"] textarea:-webkit-autofill:hover,
-[data-theme="light"] textarea:-webkit-autofill:focus,
-[data-theme="light"] textarea:-webkit-autofill:active,
-[data-theme="light"] select:-webkit-autofill,
-[data-theme="light"] select:-webkit-autofill:hover,
-[data-theme="light"] select:-webkit-autofill:focus,
-[data-theme="light"] select:-webkit-autofill:active {
-  color-scheme: light;
+  --specular-border: rgba(0, 0, 0, 0.08);
+  --specular-highlight: rgba(255, 255, 255, 0.75);
+  --specular-shadow: inset 0 1px 0 0 var(--specular-highlight), inset 0 0 0 1px var(--specular-border);
 }

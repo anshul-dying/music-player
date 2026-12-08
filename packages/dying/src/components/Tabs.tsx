@@ -1,5 +1,6 @@
-import React, { createContext, useContext } from "react";
+import React, { createContext, useContext, useId } from "react";
 import { Tabs as RadixTabs } from "radix-ui";
+import { motion } from "framer-motion";
 import { cn } from "../utils/cn";
 
 export type TabsVariant = "underline" | "pill";
@@ -116,10 +117,13 @@ export function SegmentedControl<T extends string = string>({
   className,
   "aria-label": ariaLabel = "Segmented control",
 }: SegmentedControlProps<T>) {
+  const layoutId = useId();
+
   return (
     <RadixTabs.Root
       value={value}
       onValueChange={(val) => onValueChange(val as T)}
+      data-slot="segmented-control"
       className={cn(fullWidth ? "flex w-full" : "inline-flex", className)}
     >
       <RadixTabs.List
@@ -129,25 +133,38 @@ export function SegmentedControl<T extends string = string>({
           fullWidth ? "flex w-full" : "inline-flex"
         )}
       >
-        {options.map((opt) => (
-          <RadixTabs.Trigger
-            key={opt.value}
-            value={opt.value}
-            disabled={opt.disabled}
-            className={cn(
-              "dying-touch-target inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-all select-none cursor-pointer",
-              "text-text-secondary hover:text-text-primary hover:bg-[var(--state-hover)]",
-              "data-[state=active]:bg-surface-active data-[state=active]:text-text-primary data-[state=active]:shadow-sm",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
-              "disabled:pointer-events-none disabled:opacity-50",
-              fullWidth && "flex-1",
-              size === "sm" ? "px-2.5 py-1 text-xs" : "px-3.5 py-1.5 text-sm"
-            )}
-          >
-            {opt.icon && <span className="shrink-0" aria-hidden="true">{opt.icon}</span>}
-            <span>{opt.label}</span>
-          </RadixTabs.Trigger>
-        ))}
+        {options.map((opt) => {
+          const isActive = opt.value === value;
+          return (
+            <RadixTabs.Trigger
+              key={opt.value}
+              value={opt.value}
+              disabled={opt.disabled}
+              className={cn(
+                "dying-touch-target relative inline-flex items-center justify-center gap-1.5 rounded-lg font-medium transition-colors select-none cursor-pointer",
+                "text-text-secondary hover:text-text-primary",
+                "data-[state=active]:text-text-primary",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
+                "disabled:pointer-events-none disabled:opacity-50",
+                fullWidth && "flex-1",
+                size === "sm" ? "px-2.5 py-1 text-xs" : "px-3.5 py-1.5 text-sm"
+              )}
+            >
+              {isActive && (
+                <motion.span
+                  layoutId={layoutId}
+                  transition={{ type: "spring", stiffness: 460, damping: 34 }}
+                  className="absolute inset-0 rounded-lg bg-surface-active shadow-sm"
+                  aria-hidden="true"
+                />
+              )}
+              <span className="relative z-10 inline-flex items-center gap-1.5">
+                {opt.icon && <span className="shrink-0" aria-hidden="true">{opt.icon}</span>}
+                <span>{opt.label}</span>
+              </span>
+            </RadixTabs.Trigger>
+          );
+        })}
       </RadixTabs.List>
     </RadixTabs.Root>
   );

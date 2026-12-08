@@ -42,7 +42,7 @@ export const PillTrackInfo: React.FC<PillTrackInfoProps> = ({
                 loading="lazy"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center bg-white/[0.04] text-xs text-text-tertiary">
+              <div className="flex h-full w-full items-center justify-center bg-[var(--state-hover)] text-xs text-text-tertiary">
                 <Music2 size={18} />
               </div>
             )}
@@ -63,7 +63,7 @@ export const PillTrackInfo: React.FC<PillTrackInfoProps> = ({
               onClick={onArtistClick}
               className={cn(
                 "truncate text-[11px] sm:text-xs text-text-secondary",
-                onArtistClick && "hover:underline hover:text-white cursor-pointer"
+                onArtistClick && "hover:underline hover:text-text-primary cursor-pointer"
               )}
               title={artist}
             >

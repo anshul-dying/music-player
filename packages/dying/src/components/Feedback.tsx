@@ -18,7 +18,7 @@ export const Skeleton = React.forwardRef<HTMLDivElement, SkeletonProps>(
         ref={ref}
         aria-hidden="true"
         className={cn(
-          "animate-pulse bg-white/[0.06] border border-white/[0.04]",
+          "animate-pulse bg-[var(--state-hover)] border border-border-subtle",
           variantStyles[variant],
           className
         )}
@@ -49,7 +49,7 @@ export const EmptyState = React.forwardRef<HTMLDivElement, EmptyStateProps>(
         {...props}
       >
         {icon && (
-          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/[0.05] border border-border-subtle text-text-secondary">
+          <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--state-hover)] border border-border-subtle text-text-secondary">
             {icon}
           </div>
         )}
@@ -106,7 +106,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(
             type="button"
             onClick={onClose}
             aria-label="Close alert"
-            className="shrink-0 text-text-secondary hover:text-white transition-colors p-1 rounded-lg"
+            className="shrink-0 text-text-secondary hover:text-text-primary transition-colors p-1 rounded-lg"
           >
             ✕
           </button>

@@ -41,7 +41,7 @@ export interface TrackRowProps
 
 const ACTION_BUTTON_CLASS = cn(
   REVEAL_ON_ROW_HOVER,
-  "p-1.5 text-text-tertiary hover:text-white rounded-lg hover:bg-white/[0.08] transition-all"
+  "p-1.5 text-text-tertiary hover:text-text-primary rounded-lg hover:bg-[var(--state-hover)] transition-all"
 );
 
 function formatDuration(seconds: number = 0): string {
@@ -182,7 +182,7 @@ export const TrackRow = React.forwardRef<HTMLDivElement, TrackRowProps>(
                 loading="lazy"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center bg-white/[0.04] text-[10px] text-text-tertiary">
+              <div className="flex h-full w-full items-center justify-center bg-[var(--state-hover)] text-[10px] text-text-tertiary">
                 ♪
               </div>
             )}
@@ -194,7 +194,7 @@ export const TrackRow = React.forwardRef<HTMLDivElement, TrackRowProps>(
           <span
             className={cn(
               "truncate font-medium leading-snug",
-              isActive ? "text-white font-semibold" : "text-text-primary"
+              isActive ? "text-brand-primary font-semibold" : "text-text-primary"
             )}
           >
             {track.title}
@@ -205,7 +205,7 @@ export const TrackRow = React.forwardRef<HTMLDivElement, TrackRowProps>(
                 e.stopPropagation();
                 onArtistClick(track.artist, track.artistId, e);
               }}
-              className="truncate text-xs text-text-secondary hover:text-white hover:underline cursor-pointer"
+              className="truncate text-xs text-text-secondary hover:text-text-primary hover:underline cursor-pointer"
             >
               {track.artist}
             </span>
@@ -225,7 +225,7 @@ export const TrackRow = React.forwardRef<HTMLDivElement, TrackRowProps>(
                   e.stopPropagation();
                   onAlbumClick(track.album!, track.albumId, e);
                 }}
-                className="truncate text-xs text-text-tertiary group-hover:text-text-secondary hover:text-white hover:underline cursor-pointer"
+                className="truncate text-xs text-text-tertiary group-hover:text-text-secondary hover:text-text-primary hover:underline cursor-pointer"
               >
                 {track.album}
               </span>
@@ -248,7 +248,7 @@ export const TrackRow = React.forwardRef<HTMLDivElement, TrackRowProps>(
               "p-1.5 rounded-lg transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
               liked
                 ? "text-status-error opacity-100 hover:scale-110"
-                : cn(REVEAL_ON_ROW_HOVER, "text-text-tertiary hover:text-white hover:scale-110")
+                : cn(REVEAL_ON_ROW_HOVER, "text-text-tertiary hover:text-text-primary hover:scale-110")
             )}
           >
             <Heart size={16} className={liked ? "fill-current" : ""} />

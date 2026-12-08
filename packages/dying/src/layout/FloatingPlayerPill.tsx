@@ -169,7 +169,7 @@ export const FloatingPlayerPill = React.forwardRef<
                     size="xs"
                     onClick={onAddToPlaylist}
                     aria-label="Add to playlist"
-                    className="text-text-secondary hover:text-white transition-colors"
+                    className="text-text-secondary hover:text-text-primary transition-colors"
                   >
                     <ListPlus className="h-4 w-4" />
                   </SpringButton>
@@ -181,7 +181,7 @@ export const FloatingPlayerPill = React.forwardRef<
                     size="xs"
                     onClick={onShare}
                     aria-label="Share song"
-                    className="text-text-secondary hover:text-white transition-colors"
+                    className="text-text-secondary hover:text-text-primary transition-colors"
                   >
                     <Share2 className="h-4 w-4" />
                   </SpringButton>
@@ -194,7 +194,7 @@ export const FloatingPlayerPill = React.forwardRef<
                     size="xs"
                     onClick={onMoreOptions}
                     aria-label="Playback options"
-                    className="text-text-secondary hover:text-white transition-colors"
+                    className="text-text-secondary hover:text-text-primary transition-colors"
                   >
                     <MoreHorizontal className="h-4 w-4" />
                   </SpringButton>
@@ -207,8 +207,8 @@ export const FloatingPlayerPill = React.forwardRef<
                   onClick={onToggleLyrics}
                   aria-label="Toggle Lyrics"
                   className={cn(
-                    "text-text-secondary hover:text-white transition-colors",
-                    isLyricsOpen && "bg-white/10 text-white rounded-lg"
+                    "text-text-secondary hover:text-text-primary transition-colors",
+                    isLyricsOpen && "bg-surface-active text-text-primary rounded-lg"
                   )}
                 >
                   <Mic2 className="h-4 w-4" />
@@ -228,7 +228,7 @@ export const FloatingPlayerPill = React.forwardRef<
                   size="sm"
                   onClick={onToggleExpand || onExpandNowPlaying}
                   aria-label={isExpanded ? "Exit full screen" : "Full screen"}
-                  className="text-text-secondary hover:text-white"
+                  className="text-text-secondary hover:text-text-primary"
                 >
                   {isExpanded ? (
                     <Minimize2 className="h-4 w-4" />

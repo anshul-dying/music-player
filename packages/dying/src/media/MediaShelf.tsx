@@ -36,7 +36,7 @@ export const MediaShelf = React.forwardRef<HTMLDivElement, MediaShelfProps>(
               seeAllHref ? (
                 <a
                   href={seeAllHref}
-                  className="flex items-center text-xs sm:text-sm font-semibold text-text-tertiary hover:text-white transition-colors ml-2 group/link focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-focus rounded"
+                  className="flex items-center text-xs sm:text-sm font-semibold text-text-tertiary hover:text-text-primary transition-colors ml-2 group/link focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-focus rounded"
                 >
                   <span>See All</span>
                   <ChevronRight size={16} className="transition-transform group-hover/link:translate-x-0.5" />
@@ -45,7 +45,7 @@ export const MediaShelf = React.forwardRef<HTMLDivElement, MediaShelfProps>(
                 <button
                   type="button"
                   onClick={onSeeAll}
-                  className="flex items-center text-xs sm:text-sm font-semibold text-text-tertiary hover:text-white transition-colors ml-2 group/link focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-focus rounded"
+                  className="flex items-center text-xs sm:text-sm font-semibold text-text-tertiary hover:text-text-primary transition-colors ml-2 group/link focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-focus rounded"
                 >
                   <span>See All</span>
                   <ChevronRight size={16} className="transition-transform group-hover/link:translate-x-0.5" />
@@ -60,7 +60,7 @@ export const MediaShelf = React.forwardRef<HTMLDivElement, MediaShelfProps>(
               type="button"
               onClick={() => scroll("left")}
               aria-label="Scroll left"
-              className="p-1.5 rounded-full bg-surface text-text-tertiary hover:text-white hover:bg-surface-hover border border-border-subtle transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-focus"
+              className="p-1.5 rounded-full bg-surface text-text-tertiary hover:text-text-primary hover:bg-surface-hover border border-border-subtle transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-focus"
             >
               <ChevronLeft size={16} />
             </button>
@@ -68,7 +68,7 @@ export const MediaShelf = React.forwardRef<HTMLDivElement, MediaShelfProps>(
               type="button"
               onClick={() => scroll("right")}
               aria-label="Scroll right"
-              className="p-1.5 rounded-full bg-surface text-text-tertiary hover:text-white hover:bg-surface-hover border border-border-subtle transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-focus"
+              className="p-1.5 rounded-full bg-surface text-text-tertiary hover:text-text-primary hover:bg-surface-hover border border-border-subtle transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-border-focus"
             >
               <ChevronRight size={16} />
             </button>

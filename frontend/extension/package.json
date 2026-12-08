@@ -9,16 +9,19 @@
     "build": "wxt build",
     "zip": "wxt zip",
     "typecheck": "wxt prepare && tsc --noEmit",
-    "lint": "echo 'no linter yet'"
+    "lint": "eslint ."
   },
   "dependencies": {
+    "@mp/dying": "workspace:*",
     "@mp/observability": "workspace:*",
     "webextension-polyfill": "^0.12.0"
   },
   "devDependencies": {
     "@types/webextension-polyfill": "^0.12.3",
-    "typescript": "^5.9.2",
+    "eslint": "^10.15.0",
     "tsx": "^4.20.5",
+    "typescript": "^5.9.2",
+    "typescript-eslint": "^8.73.0",
     "wxt": "^0.20.0"
   }
 }

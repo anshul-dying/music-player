@@ -21,7 +21,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
           <span className="text-[11px] font-semibold uppercase tracking-wider text-text-kicker">
             {title}
           </span>
-          {action && <div className="text-text-tertiary hover:text-white">{action}</div>}
+          {action && <div className="text-text-tertiary hover:text-text-primary">{action}</div>}
         </div>
       )}
       <nav className="flex flex-col gap-0.5" {...props}>
@@ -64,7 +64,7 @@ export const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
         <span
           className={cn(
             "flex h-4 w-4 shrink-0 items-center justify-center transition-colors",
-            active ? "text-white" : "text-text-secondary group-hover:text-white"
+            active ? "text-text-primary" : "text-text-secondary group-hover:text-text-primary"
           )}
         >
           {icon}
@@ -76,8 +76,8 @@ export const SidebarNavItem: React.FC<SidebarNavItemProps> = ({
           className={cn(
             "ml-auto shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium",
             active
-              ? "bg-white/15 text-white"
-              : "bg-white/5 text-text-tertiary group-hover:text-white"
+              ? "bg-surface-active text-text-primary"
+              : "bg-[var(--state-hover)] text-text-tertiary group-hover:text-text-primary"
           )}
         >
           {badge}

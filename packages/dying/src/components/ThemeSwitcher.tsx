@@ -133,7 +133,7 @@ export const ThemeSwitcher = React.forwardRef<HTMLDivElement, ThemeSwitcherProps
                   buttonSize,
                   isSelected
                     ? "bg-white text-black shadow-md font-semibold scale-100"
-                    : "text-text-tertiary hover:text-text-primary hover:bg-white/[0.08] active:scale-95"
+                    : "text-text-tertiary hover:text-text-primary hover:bg-[var(--state-hover)] active:scale-95"
                 )}
               >
                 <Icon size={iconSize} className="shrink-0" />
