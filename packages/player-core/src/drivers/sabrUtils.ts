@@ -42,7 +42,13 @@ export async function getShaka(): Promise<any> {
         (globalThis as any).self = globalThis;
       }
       const mod = await import('shaka-player');
-      return mod.default || mod;
+      const shaka = mod.default || mod;
+      shaka?.net?.NetworkingEngine?.registerScheme?.(
+        'sabr',
+        shaka.net.HttpFetchPlugin.parse,
+        shaka.net.NetworkingEngine.PluginPriority?.FALLBACK ?? 1
+      );
+      return shaka;
     })();
   }
   return shakaModulePromise;
