@@ -1,6 +1,7 @@
 import { Track } from '@mp/player-core';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useYouTubeAuthStore } from '@/stores/youtubeAuthStore';
+import { apiFetch } from '@/lib/apiClient';
 import { getWebLogger } from '@/lib/telemetry';
 
 export interface LoadedPlaylistData {
@@ -97,6 +98,31 @@ export async function loadPlaylistData(
     } catch (fetchErr) {
       getWebLogger().warn({ err: fetchErr }, 'Failed to fetch on-demand tracks for synced playlist');
     }
+  }
+
+  if (!meta && pTracks.length === 0) {
+    const res = await apiFetch(`/api/playlists/${encodeURIComponent(playlistId)}/public`);
+    if (!res.ok) {
+      throw new Error('Playlist not found');
+    }
+    const data = await res.json();
+    const sharedTracks: Track[] = Array.isArray(data.tracks)
+      ? data.tracks.map((t: any) => ({
+          id: t.videoId,
+          videoId: t.videoId,
+          title: t.title,
+          artist: t.artist,
+          thumbnail: t.albumArt || '',
+          duration: t.durationMs ? Math.round(t.durationMs / 1000) : 0,
+        }))
+      : [];
+    return {
+      title: data.playlist?.name || 'Shared Playlist',
+      description: data.playlist?.description || undefined,
+      author: 'Shared Playlist',
+      coverUrl: data.playlist?.coverArt || sharedTracks[0]?.thumbnail,
+      tracks: sharedTracks,
+    };
   }
 
   return {
