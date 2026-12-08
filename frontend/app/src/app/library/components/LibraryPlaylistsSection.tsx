@@ -16,6 +16,7 @@ import {
 } from '@mp/dying';
 import { type Playlist } from '@/stores/libraryStore';
 import { DeletePlaylistDialog } from '@/components/DeletePlaylistDialog';
+import { partitionLibraryPlaylists } from './libraryPlaylists';
 
 export type PlaylistTab = 'all' | 'local' | 'youtube';
 
@@ -36,16 +37,21 @@ export const LibraryPlaylistsSection: React.FC<LibraryPlaylistsSectionProps> = (
   const [activeTab, setActiveTab] = useState<PlaylistTab>('all');
   const [playlistToDelete, setPlaylistToDelete] = useState<{ id: string; name: string } | null>(null);
 
-  const displayedLocalPlaylists =
-    activeTab === 'youtube' ? [] : playlists;
-  const displayedYouTubePlaylists =
-    activeTab === 'local' ? [] : syncedPlaylists;
+  const { localPlaylists, youtubePlaylists } = partitionLibraryPlaylists(
+    playlists,
+    syncedPlaylists
+  );
 
-  const totalCount = playlists.length + syncedPlaylists.length;
+  const displayedLocalPlaylists =
+    activeTab === 'youtube' ? [] : localPlaylists;
+  const displayedYouTubePlaylists =
+    activeTab === 'local' ? [] : youtubePlaylists;
+
+  const totalCount = localPlaylists.length + youtubePlaylists.length;
 
   return (
     <Box className="mb-12">
-      <Flex align="center" justify="between" className="mb-4">
+      <Flex align="center" justify="between" className="mb-2">
         <Heading level={2} className="text-xl sm:text-2xl font-bold text-text-primary">
           Playlists
         </Heading>
@@ -66,7 +72,7 @@ export const LibraryPlaylistsSection: React.FC<LibraryPlaylistsSectionProps> = (
               className="rounded-lg"
               onClick={() => setActiveTab('local')}
             >
-              Local ({playlists.length})
+              Local ({localPlaylists.length})
             </Button>
             <Button
               variant={activeTab === 'youtube' ? 'secondary' : 'ghost'}
@@ -74,11 +80,17 @@ export const LibraryPlaylistsSection: React.FC<LibraryPlaylistsSectionProps> = (
               className="rounded-lg"
               onClick={() => setActiveTab('youtube')}
             >
-              YouTube ({syncedPlaylists.length})
+              YouTube ({youtubePlaylists.length})
             </Button>
           </Flex>
         )}
       </Flex>
+
+      {youtubePlaylists.length > 0 && activeTab !== 'local' && (
+        <Text size="xs" className="text-text-tertiary mb-4">
+          Note: YouTube playlists are synced read-only — you can&apos;t delete your YouTube playlists from here.
+        </Text>
+      )}
 
       {displayedLocalPlaylists.length === 0 && displayedYouTubePlaylists.length === 0 ? (
         <EmptyState
@@ -149,8 +161,8 @@ export const LibraryPlaylistsSection: React.FC<LibraryPlaylistsSectionProps> = (
             );
           })}
 
-          {displayedYouTubePlaylists.map((playlist: any) => {
-            const cover = playlist.coverUrl;
+          {displayedYouTubePlaylists.map((playlist) => {
+            const cover = playlist.coverArt;
             return (
               <Card
                 key={playlist.id || playlist.browseId}
@@ -165,7 +177,7 @@ export const LibraryPlaylistsSection: React.FC<LibraryPlaylistsSectionProps> = (
                   {cover ? (
                     <img
                       src={cover}
-                      alt={playlist.title || playlist.name}
+                      alt={playlist.name}
                       className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                   ) : (
@@ -174,7 +186,7 @@ export const LibraryPlaylistsSection: React.FC<LibraryPlaylistsSectionProps> = (
                   <Badge variant="accent" size="xs" className="absolute top-2 right-2">YT</Badge>
                 </Box>
                 <Heading level={4} className="text-sm font-semibold text-text-primary truncate">
-                  {playlist.title || playlist.name}
+                  {playlist.name}
                 </Heading>
                 <Text size="xs" className="text-text-secondary mt-0.5 truncate">
                   YouTube {playlist.trackCount ? `• ${playlist.trackCount} songs` : ''}
