@@ -13,7 +13,9 @@ import {
   TrackRow,
   Skeleton,
   EmptyState,
+  useToast,
 } from '@mp/dying';
+import { buildPlaylistShareUrl, shareOrCopyLink } from '@/lib/shareLink';
 import { usePlayerStore, toTrackData } from '@/stores/playerStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { type Track } from '@mp/player-core';
@@ -46,6 +48,7 @@ export default function PlaylistPage() {
 
   const { playlists, fetchLibrary, fetchPlaylistTracks, isLiked } = useLibraryStore();
   const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
+  const { toast } = useToast();
 
   const { data: playlistData, isPending, error: queryError } = useQuery({
     queryKey: queryKeys.playlist(playlistId),
@@ -175,6 +178,18 @@ export default function PlaylistPage() {
         trackCount={tracks.length}
         isThisPlaylistPlaying={isThisPlaylistPlaying}
         onPlayAll={handlePlayAll}
+        onShare={
+          !isLikedPlaylist && playlistId
+            ? () => {
+                const origin = typeof window !== 'undefined' ? window.location.origin : '';
+                void shareOrCopyLink({
+                  url: buildPlaylistShareUrl(origin, playlistId),
+                  title: title || 'Playlist',
+                  toast,
+                });
+              }
+            : undefined
+        }
         onDelete={canDeletePlaylist ? () => setDeleteDialogOpen(true) : undefined}
       />
 

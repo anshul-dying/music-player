@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ListMusic, Plus, Trash2, Youtube } from 'lucide-react';
+import { ListMusic, Plus, Share2, Trash2, Youtube } from 'lucide-react';
 import {
   Box,
   Flex,
@@ -13,9 +13,11 @@ import {
   Card,
   Badge,
   EmptyState,
+  useToast,
 } from '@mp/dying';
 import { type Playlist } from '@/stores/libraryStore';
 import { DeletePlaylistDialog } from '@/components/DeletePlaylistDialog';
+import { buildPlaylistShareUrl, shareOrCopyLink } from '@/lib/shareLink';
 import { partitionLibraryPlaylists } from './libraryPlaylists';
 
 export type PlaylistTab = 'all' | 'local' | 'youtube';
@@ -34,6 +36,7 @@ export const LibraryPlaylistsSection: React.FC<LibraryPlaylistsSectionProps> = (
   onCreatePlaylist,
 }) => {
   const router = useRouter();
+  const { toast } = useToast();
   const [activeTab, setActiveTab] = useState<PlaylistTab>('all');
   const [playlistToDelete, setPlaylistToDelete] = useState<{ id: string; name: string } | null>(null);
 
@@ -143,19 +146,37 @@ export const LibraryPlaylistsSection: React.FC<LibraryPlaylistsSectionProps> = (
                       {playlist.source === 'youtube' ? 'YouTube' : 'Local'} {playlist.trackCount ? `• ${playlist.trackCount} songs` : ''}
                     </Text>
                   </Box>
-                  {playlist.source !== 'youtube' && (
+                  <Flex align="center" gap="1" className="shrink-0">
                     <IconButton
-                      aria-label={`Delete ${playlist.name}`}
+                      aria-label={`Share ${playlist.name}`}
                       variant="ghost"
                       size="sm"
-                      className="text-text-tertiary hover:text-status-error shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
-                      icon={<Trash2 size={14} />}
+                      className="text-text-tertiary hover:text-text-primary opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                      icon={<Share2 size={14} />}
                       onClick={(e) => {
                         e.stopPropagation();
-                        setPlaylistToDelete({ id: playlist.id, name: playlist.name });
+                        const origin = typeof window !== 'undefined' ? window.location.origin : '';
+                        void shareOrCopyLink({
+                          url: buildPlaylistShareUrl(origin, playlist.id),
+                          title: playlist.name,
+                          toast,
+                        });
                       }}
                     />
-                  )}
+                    {playlist.source !== 'youtube' && (
+                      <IconButton
+                        aria-label={`Delete ${playlist.name}`}
+                        variant="ghost"
+                        size="sm"
+                        className="text-text-tertiary hover:text-status-error opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                        icon={<Trash2 size={14} />}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPlaylistToDelete({ id: playlist.id, name: playlist.name });
+                        }}
+                      />
+                    )}
+                  </Flex>
                 </Flex>
               </Card>
             );
@@ -185,12 +206,34 @@ export const LibraryPlaylistsSection: React.FC<LibraryPlaylistsSectionProps> = (
                   )}
                   <Badge variant="accent" size="xs" className="absolute top-2 right-2">YT</Badge>
                 </Box>
-                <Heading level={4} className="text-sm font-semibold text-text-primary truncate">
-                  {playlist.name}
-                </Heading>
-                <Text size="xs" className="text-text-secondary mt-0.5 truncate">
-                  YouTube {playlist.trackCount ? `• ${playlist.trackCount} songs` : ''}
-                </Text>
+                <Flex align="start" justify="between" gap="2">
+                  <Box className="min-w-0 flex-1">
+                    <Heading level={4} className="text-sm font-semibold text-text-primary truncate">
+                      {playlist.name}
+                    </Heading>
+                    <Text size="xs" className="text-text-secondary mt-0.5 truncate">
+                      YouTube {playlist.trackCount ? `• ${playlist.trackCount} songs` : ''}
+                    </Text>
+                  </Box>
+                  {playlist.id && (
+                    <IconButton
+                      aria-label={`Share ${playlist.name}`}
+                      variant="ghost"
+                      size="sm"
+                      className="text-text-tertiary hover:text-text-primary shrink-0 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+                      icon={<Share2 size={14} />}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        const origin = typeof window !== 'undefined' ? window.location.origin : '';
+                        void shareOrCopyLink({
+                          url: buildPlaylistShareUrl(origin, playlist.id),
+                          title: playlist.name,
+                          toast,
+                        });
+                      }}
+                    />
+                  )}
+                </Flex>
               </Card>
             );
           })}

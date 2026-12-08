@@ -70,6 +70,7 @@ export const FullPlayerView: React.FC<FullPlayerViewProps> = ({
   onSaveQueue,
 
   onLikeToggle,
+  onShare,
   mediaMode = "audio",
   onToggleMediaMode,
 
@@ -207,6 +208,7 @@ export const FullPlayerView: React.FC<FullPlayerViewProps> = ({
           onClose={onClose}
           liked={liked}
           onLikeClick={handleLikeClick}
+          onShare={onShare}
         />
 
         {/* RIGHT COLUMN: 3-Tab Panel (UP NEXT | LYRICS | RELATED) */}

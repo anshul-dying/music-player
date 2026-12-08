@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { ChevronDown, Music2, Headphones, Video, Heart, Maximize2, Minimize2 } from "lucide-react";
+import { ChevronDown, Music2, Headphones, Video, Heart, Maximize2, Minimize2, Share2 } from "lucide-react";
 import { TrackData } from "../TrackRow";
 import { AmbientAura } from "../../effects/AmbientAura";
 import { cn } from "../../utils/cn";
@@ -13,6 +13,7 @@ export interface FullPlayerArtworkHeroProps {
   onClose: () => void;
   liked: boolean;
   onLikeClick: () => void;
+  onShare?: () => void;
 }
 
 export const FullPlayerArtworkHero: React.FC<FullPlayerArtworkHeroProps> = ({
@@ -23,6 +24,7 @@ export const FullPlayerArtworkHero: React.FC<FullPlayerArtworkHeroProps> = ({
   onClose,
   liked,
   onLikeClick,
+  onShare,
 }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const highResThumbnail = getHighResArtworkUrl(thumbnail, 1024);
@@ -162,20 +164,36 @@ export const FullPlayerArtworkHero: React.FC<FullPlayerArtworkHeroProps> = ({
         </div>
 
         {track && (
-          <button
-            type="button"
-            aria-label={liked ? "Unlike" : "Like"}
-            onClick={onLikeClick}
-            className={cn(
-              "flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-all cursor-pointer",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
-              liked
-                ? "text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20"
-                : "text-text-secondary hover:text-white hover:bg-surface-hover"
+          <div className="flex items-center gap-1 shrink-0">
+            {onShare && (
+              <button
+                type="button"
+                aria-label="Share song"
+                onClick={onShare}
+                className={cn(
+                  "flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-all cursor-pointer",
+                  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
+                  "text-text-secondary hover:text-white hover:bg-surface-hover"
+                )}
+              >
+                <Share2 size={20} />
+              </button>
             )}
-          >
-            <Heart size={22} className={liked ? "fill-emerald-400" : ""} />
-          </button>
+            <button
+              type="button"
+              aria-label={liked ? "Unlike" : "Like"}
+              onClick={onLikeClick}
+              className={cn(
+                "flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-all cursor-pointer",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus",
+                liked
+                  ? "text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20"
+                  : "text-text-secondary hover:text-white hover:bg-surface-hover"
+              )}
+            >
+              <Heart size={22} className={liked ? "fill-emerald-400" : ""} />
+            </button>
+          </div>
         )}
       </div>
     </div>

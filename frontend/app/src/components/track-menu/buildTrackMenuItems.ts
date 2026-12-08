@@ -5,6 +5,7 @@ export type TrackMenuItemId =
   | 'add-to-queue'
   | 'add-to-playlist'
   | 'toggle-like'
+  | 'share'
   | 'remove-from-playlist';
 
 export interface TrackMenuItem {
@@ -19,6 +20,7 @@ export interface TrackMenuActions {
   addToQueue: (track: Track) => void;
   addToPlaylist: (track: Track) => void;
   toggleLike: (track: Track) => void;
+  share?: (track: Track) => void;
   /** Only set where the track belongs to a playlist the user can edit. */
   removeFromPlaylist?: (track: Track) => void;
 }
@@ -42,6 +44,14 @@ export function buildTrackMenuItems(
       onSelect: () => actions.toggleLike(track),
     },
   ];
+
+  if (actions.share) {
+    items.push({
+      id: 'share',
+      label: 'Share',
+      onSelect: () => actions.share!(track),
+    });
+  }
 
   const { removeFromPlaylist } = actions;
   if (removeFromPlaylist) {

@@ -7,6 +7,7 @@ import {
   MoreHorizontal,
   Maximize2,
   Minimize2,
+  Share2,
 } from "lucide-react";
 import { ScrubSlider } from "../primitives/ScrubSlider";
 import { SpringButton } from "../primitives/SpringButton";
@@ -62,6 +63,7 @@ export interface FloatingPlayerPillProps
   onExpandNowPlaying?: () => void;
   onArtistClick?: () => void;
   onAddToPlaylist?: () => void;
+  onShare?: () => void;
   onMoreOptions?: () => void;
 
   trailingSlot?: React.ReactNode;
@@ -110,6 +112,7 @@ export const FloatingPlayerPill = React.forwardRef<
       onExpandNowPlaying,
       onArtistClick,
       onAddToPlaylist,
+      onShare,
       onMoreOptions,
       trailingSlot,
       ...props
@@ -169,6 +172,18 @@ export const FloatingPlayerPill = React.forwardRef<
                     className="text-text-secondary hover:text-white transition-colors"
                   >
                     <ListPlus className="h-4 w-4" />
+                  </SpringButton>
+                )}
+
+                {onShare && (
+                  <SpringButton
+                    variant="ghost"
+                    size="xs"
+                    onClick={onShare}
+                    aria-label="Share song"
+                    className="text-text-secondary hover:text-white transition-colors"
+                  >
+                    <Share2 className="h-4 w-4" />
                   </SpringButton>
                 )}
 
