@@ -56,6 +56,32 @@ export const playlistsRoutes: FastifyPluginAsync = async (app) => {
     return reply.status(201).send({ playlist: row });
   });
 
+  app.get("/:id/public", async (req, reply) => {
+    const { id } = parseRequest(idParams, req.params);
+    const [playlist] = await db
+      .select({
+        id: schema.playlists.id,
+        name: schema.playlists.name,
+        description: schema.playlists.description,
+        coverArt: schema.playlists.coverArt,
+        source: schema.playlists.source,
+        ytPlaylistId: schema.playlists.ytPlaylistId,
+        createdAt: schema.playlists.createdAt,
+      })
+      .from(schema.playlists)
+      .where(eq(schema.playlists.id, id))
+      .limit(1);
+    if (!playlist) {
+      return reply.status(404).send({ error: "not_found" });
+    }
+    const tracks = await db
+      .select()
+      .from(schema.playlistTracks)
+      .where(eq(schema.playlistTracks.playlistId, id))
+      .orderBy(schema.playlistTracks.position);
+    return { playlist, tracks };
+  });
+
   app.get("/:id/tracks", async (req, reply) => {
     const userId = await requireUser(req);
     const { id } = parseRequest(idParams, req.params);

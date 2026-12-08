@@ -279,6 +279,13 @@ describe("Library Playlists Integration Tests", () => {
         headers: userB.headers,
       });
       assert.equal(delRes.statusCode, 404);
+
+      // Public share endpoint serves playlist metadata + tracks without userId
+      const pubRes = await app.inject({ method: "GET", url: `/api/playlists/${playlistId}/public` });
+      assert.equal(pubRes.statusCode, 200);
+      const pubBody = JSON.parse(pubRes.body);
+      assert.equal(pubBody.playlist.name, "User A Secret Playlist");
+      assert.equal(pubBody.playlist.userId, undefined);
     });
   });
 });
