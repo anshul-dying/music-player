@@ -64,12 +64,16 @@ export function PersistentAppShell({ children }: PersistentAppShellProps) {
   const {
     currentTrack, currentIndex, playbackState, currentTime, duration,
     bufferedPercent, volume, isMuted, queue, isShuffle, repeatMode, infiniteRadio,
-    lyrics, isLyricsLoading, related, relatedForVideoId,
+    lyrics, isLyricsLoading, related, relatedForVideoId, error: playerError,
     togglePlay, seek, setVolume, toggleMute, next, previous,
     toggleShuffle, toggleRepeat, toggleInfiniteRadio, initialize, removeFromQueue, moveQueueItem, play,
     playTrack, fetchRelated, queueFilter, setQueueFilter,
   } = usePlayerStore();
   const { playlists, fetchLibrary, toggleLike, isLiked, createPlaylist, addTracksToPlaylist } = useLibraryStore();
+
+  useEffect(() => {
+    if (playerError) toast({ title: 'Playback error', description: playerError, variant: 'error' });
+  }, [playerError, toast]);
 
   useEffect(() => {
     setHasMounted(true);

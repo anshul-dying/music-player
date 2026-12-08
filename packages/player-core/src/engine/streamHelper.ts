@@ -1,7 +1,7 @@
 import { ClientVerdict, InnerTubeClientName, Track } from '../types';
 import { NetworkAdapter } from '../adapters/network';
 import { InnerTubeClient } from '../innertube/client';
-import { executeClientWalk, VerdictCache } from '../walk/clientWalk';
+import { executeClientWalk, invalidateStreamCache, VerdictCache } from '../walk/clientWalk';
 import { createDashBlobUrl, createDashDataUri, generateDashMpd } from '../manifest/dashGenerator';
 import { AudioDriver } from '../drivers/audio';
 
@@ -115,14 +115,29 @@ export async function loadAndPlayPreparedTrack(
   audioDriver: AudioDriver,
   startSeek: number
 ): Promise<PreparedStream> {
-  const prep = await prepareTrackStream(
-    currentTrack,
-    innerTube,
-    verdictCache,
-    networkAdapter,
-    audioDriver
-  );
-  await (audioDriver as any).load(prep.manifestUrl, startSeek, prep.sabrConfig);
-  await audioDriver.play();
-  return prep;
+  const maxAttempts = Math.max(1, verdictCache.getActiveClients().length);
+  let lastError: unknown;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const prep = await prepareTrackStream(
+      currentTrack,
+      innerTube,
+      verdictCache,
+      networkAdapter,
+      audioDriver
+    );
+    try {
+      await (audioDriver as any).load(prep.manifestUrl, startSeek, prep.sabrConfig);
+      await audioDriver.play();
+      return prep;
+    } catch (err) {
+      if ((err as { name?: string })?.name === 'AbortError') throw err;
+      lastError = err;
+      verdictCache.bench(prep.client, `stream load failed: ${err instanceof Error ? err.message : String(err)}`);
+      if (currentTrack.videoId) invalidateStreamCache(currentTrack.videoId);
+      if (verdictCache.getActiveClients().length === 0) break;
+    }
+  }
+
+  throw lastError instanceof Error ? lastError : new Error(String(lastError || 'Failed to load stream'));
 }
