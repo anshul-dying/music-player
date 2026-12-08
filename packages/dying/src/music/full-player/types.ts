@@ -48,6 +48,7 @@ export interface FullPlayerViewProps {
   volume?: number;
   onVolumeChange?: (volume: number) => void;
   onLikeToggle?: (track: TrackData, liked: boolean) => void;
+  onShare?: () => void;
 
   // Audio / Video Switcher
   mediaMode?: "audio" | "video";

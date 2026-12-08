@@ -22,6 +22,7 @@ export interface PlaylistHeaderProps {
   trackCount: number;
   isThisPlaylistPlaying: boolean;
   onPlayAll: (shuffle?: boolean) => void;
+  onShare?: () => void;
   onDelete?: () => void;
 }
 
@@ -34,6 +35,7 @@ export function PlaylistHeader({
   trackCount,
   isThisPlaylistPlaying,
   onPlayAll,
+  onShare,
   onDelete,
 }: PlaylistHeaderProps) {
   const [imgError, setImgError] = React.useState(false);
@@ -95,7 +97,7 @@ export function PlaylistHeader({
           <span>• {trackCount} songs</span>
         </Flex>
 
-        {(trackCount > 0 || onDelete) && (
+        {(trackCount > 0 || onShare || onDelete) && (
           <Flex
             align="center"
             gap="3"
@@ -127,19 +129,23 @@ export function PlaylistHeader({
                 >
                   Shuffle
                 </Button>
-                <IconButton
-                  aria-label="Share playlist"
-                  variant="glass"
-                  shape="circle"
-                  size="lg"
-                  icon={<Share2 size={19} />}
-                  onClick={() => {
-                    if (typeof window !== 'undefined') {
-                      navigator.clipboard.writeText(window.location.href);
-                    }
-                  }}
-                />
               </>
+            )}
+            {(onShare || trackCount > 0) && (
+              <IconButton
+                aria-label="Share playlist"
+                variant="glass"
+                shape="circle"
+                size="lg"
+                icon={<Share2 size={19} />}
+                onClick={() => {
+                  if (onShare) {
+                    onShare();
+                  } else if (typeof window !== 'undefined') {
+                    navigator.clipboard.writeText(window.location.href);
+                  }
+                }}
+              />
             )}
             {onDelete && (
               <IconButton

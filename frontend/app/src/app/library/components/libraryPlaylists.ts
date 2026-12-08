@@ -3,6 +3,7 @@ import type { Playlist } from '@/stores/libraryStore';
 export interface LibraryYouTubePlaylist {
   id: string;
   name: string;
+  ytPlaylistId?: string;
   coverArt?: string;
   trackCount?: number;
   browseId?: string;
@@ -39,6 +40,7 @@ export function partitionLibraryPlaylists(
     youtubePlaylists.push({
       id: p.id,
       name: p.name,
+      ytPlaylistId: p.ytPlaylistId,
       coverArt: p.coverArt,
       trackCount: p.trackCount,
     });
@@ -54,6 +56,7 @@ export function partitionLibraryPlaylists(
     youtubePlaylists.push({
       id: spId || sp?.browseId || '',
       name: sp?.title || sp?.name || 'YouTube Playlist',
+      ytPlaylistId: spId || sp?.browseId,
       coverArt: sp?.coverUrl,
       trackCount: sp?.trackCount,
       browseId: sp?.browseId,

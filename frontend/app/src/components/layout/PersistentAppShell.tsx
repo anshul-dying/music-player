@@ -22,6 +22,7 @@ import { ShellCommandPalette } from './ShellCommandPalette';
 import { ShellDynamicAccentSync } from './ShellDynamicAccentSync';
 import { FullPlayerOverlay } from './FullPlayerOverlay';
 import { handleRelatedSelection, handleSaveQueueAsPlaylist } from './fullPlayerHandlers';
+import { buildSongShareUrl, shareOrCopyLink } from '../../lib/shareLink';
 
 export interface PersistentAppShellProps {
   children: React.ReactNode;
@@ -219,6 +220,7 @@ export function PersistentAppShell({ children }: PersistentAppShellProps) {
               onToggleShuffle={toggleShuffle}
               onToggleRepeat={toggleRepeat}
               onAddToPlaylist={() => openAddToPlaylist(currentTrack)}
+              onShare={() => void shareOrCopyLink({ url: buildSongShareUrl(window.location.origin, currentTrack.videoId || currentTrack.id), title: currentTrack.title, text: currentTrack.artist, toast })}
               onMoreOptions={() => setIsPlaybackOptionsOpen(true)}
             />
           ) : null
@@ -254,6 +256,7 @@ export function PersistentAppShell({ children }: PersistentAppShellProps) {
                 })
               }
               onLikeToggle={handleToggleCurrentLike}
+              onShare={currentTrack ? () => void shareOrCopyLink({ url: buildSongShareUrl(window.location.origin, currentTrack.videoId || currentTrack.id), title: currentTrack.title, text: currentTrack.artist, toast }) : undefined}
               onMoveQueueItem={moveQueueItem}
               onSelectTrack={(t) => {
                 const idx = queue.findIndex((x) => (x.id || x.videoId) === t.id);

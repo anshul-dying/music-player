@@ -16,7 +16,9 @@ import {
   TrackRow,
   Skeleton,
   EmptyState,
+  useToast,
 } from '@mp/dying';
+import { buildAlbumShareUrl, shareOrCopyLink } from '@/lib/shareLink';
 import { usePlayerStore, toTrackData } from '@/stores/playerStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useTrackMenu } from '@/components/track-menu/useTrackMenu';
@@ -44,6 +46,7 @@ export default function AlbumPage() {
 
   const isLiked = useLibraryStore((s) => s.isLiked);
   const renderTrackMenu = useTrackMenu();
+  const { toast } = useToast();
 
   const { data: album = null, isPending, error: queryError } = useQuery({
     queryKey: queryKeys.album(albumId),
@@ -212,9 +215,13 @@ export default function AlbumPage() {
               size="lg"
               icon={<Share2 size={19} />}
               onClick={() => {
-                if (typeof window !== 'undefined') {
-                  navigator.clipboard.writeText(window.location.href);
-                }
+                const origin = typeof window !== 'undefined' ? window.location.origin : '';
+                void shareOrCopyLink({
+                  url: buildAlbumShareUrl(origin, album.id || albumId),
+                  title: album.title,
+                  text: album.artist,
+                  toast,
+                });
               }}
             />
           </Flex>
