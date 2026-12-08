@@ -15,7 +15,11 @@ import {
   EmptyState,
   useToast,
 } from '@mp/dying';
-import { buildPlaylistShareUrl, shareOrCopyLink } from '@/lib/shareLink';
+import {
+  buildPlaylistShareUrl,
+  notifyYouTubePlaylistShare,
+  shareOrCopyLink,
+} from '@/lib/shareLink';
 import { usePlayerStore, toTrackData } from '@/stores/playerStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { type Track } from '@mp/player-core';
@@ -161,6 +165,9 @@ export default function PlaylistPage() {
 
   const isLikedPlaylist = playlistId === 'liked';
   const ownedPlaylist = playlists.find((p) => p.id === playlistId);
+  const isYouTubePlaylist =
+    !isLikedPlaylist &&
+    (ownedPlaylist?.source === 'youtube' || !isLibraryPlaylistId(playlistId));
   const canDeletePlaylist =
     !isLikedPlaylist &&
     isLibraryPlaylistId(playlistId) &&
@@ -181,6 +188,10 @@ export default function PlaylistPage() {
         onShare={
           !isLikedPlaylist && playlistId
             ? () => {
+                if (isYouTubePlaylist) {
+                  notifyYouTubePlaylistShare(toast, ownedPlaylist?.ytPlaylistId || (!isLibraryPlaylistId(playlistId) ? playlistId : undefined));
+                  return;
+                }
                 const origin = typeof window !== 'undefined' ? window.location.origin : '';
                 void shareOrCopyLink({
                   url: buildPlaylistShareUrl(origin, playlistId),

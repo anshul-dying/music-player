@@ -65,3 +65,13 @@ export async function shareOrCopyLink({
   });
   return 'failed';
 }
+
+export function notifyYouTubePlaylistShare(toast: ShareToastFn, ytPlaylistId?: string): void {
+  toast({
+    title: 'Share from YouTube',
+    description: ytPlaylistId
+      ? `YouTube playlists must be shared directly from YouTube (music.youtube.com/playlist?list=${ytPlaylistId}).`
+      : 'YouTube playlists must be shared directly from YouTube.',
+    variant: 'default',
+  });
+}

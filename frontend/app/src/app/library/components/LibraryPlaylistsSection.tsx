@@ -17,7 +17,11 @@ import {
 } from '@mp/dying';
 import { type Playlist } from '@/stores/libraryStore';
 import { DeletePlaylistDialog } from '@/components/DeletePlaylistDialog';
-import { buildPlaylistShareUrl, shareOrCopyLink } from '@/lib/shareLink';
+import {
+  buildPlaylistShareUrl,
+  notifyYouTubePlaylistShare,
+  shareOrCopyLink,
+} from '@/lib/shareLink';
 import { partitionLibraryPlaylists } from './libraryPlaylists';
 
 export type PlaylistTab = 'all' | 'local' | 'youtube';
@@ -155,6 +159,10 @@ export const LibraryPlaylistsSection: React.FC<LibraryPlaylistsSectionProps> = (
                       icon={<Share2 size={14} />}
                       onClick={(e) => {
                         e.stopPropagation();
+                        if (playlist.source === 'youtube') {
+                          notifyYouTubePlaylistShare(toast, playlist.ytPlaylistId || playlist.id);
+                          return;
+                        }
                         const origin = typeof window !== 'undefined' ? window.location.origin : '';
                         void shareOrCopyLink({
                           url: buildPlaylistShareUrl(origin, playlist.id),
@@ -224,12 +232,7 @@ export const LibraryPlaylistsSection: React.FC<LibraryPlaylistsSectionProps> = (
                       icon={<Share2 size={14} />}
                       onClick={(e) => {
                         e.stopPropagation();
-                        const origin = typeof window !== 'undefined' ? window.location.origin : '';
-                        void shareOrCopyLink({
-                          url: buildPlaylistShareUrl(origin, playlist.id),
-                          title: playlist.name,
-                          toast,
-                        });
+                        notifyYouTubePlaylistShare(toast, playlist.id);
                       }}
                     />
                   )}

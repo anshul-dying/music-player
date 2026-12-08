@@ -4,6 +4,7 @@ import {
   buildAlbumShareUrl,
   buildPlaylistShareUrl,
   buildSongShareUrl,
+  notifyYouTubePlaylistShare,
 } from '../src/lib/shareLink';
 
 describe('shareLink deep-link builders (#117)', () => {
@@ -26,5 +27,14 @@ describe('shareLink deep-link builders (#117)', () => {
       buildAlbumShareUrl('https://ganegan.app', 'MPREb_abc'),
       'https://ganegan.app/album/MPREb_abc'
     );
+  });
+
+  it('notifies user to share YouTube playlists from YouTube', () => {
+    let captured: any = null;
+    notifyYouTubePlaylistShare((opts) => {
+      captured = opts;
+    }, 'PL_YT_99');
+    assert.equal(captured?.title, 'Share from YouTube');
+    assert.ok(captured?.description?.includes('music.youtube.com/playlist?list=PL_YT_99'));
   });
 });
