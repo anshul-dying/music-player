@@ -3,5 +3,18 @@
   "identifier": "default",
   "description": "Default desktop capabilities",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "permissions": [
+    "core:default",
+    {
+      "identifier": "http:default",
+      "allow": [
+        { "url": "https://*.youtube.com/*" },
+        { "url": "https://*.googlevideo.com/*" },
+        { "url": "https://*.google.com/*" },
+        { "url": "https://*.googleapis.com/*" },
+        { "url": "https://*.ytimg.com/*" },
+        { "url": "https://*.googleusercontent.com/*" }
+      ]
+    }
+  ]
 }

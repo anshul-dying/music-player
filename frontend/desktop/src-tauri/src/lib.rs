@@ -1,14 +1,27 @@
+mod audio;
 #[cfg(target_os = "macos")]
 mod macos;
 
-#[tauri::command]
-fn ping() -> String {
-    "Rust Backend Connected".to_string()
-}
+use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    let builder = tauri::Builder::default().invoke_handler(tauri::generate_handler![ping]);
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_http::init())
+        .setup(|app| {
+            let player = audio::AudioPlayer::new(app.handle().clone())?;
+            app.manage(player);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            audio::commands::audio_load,
+            audio::commands::audio_play,
+            audio::commands::audio_pause,
+            audio::commands::audio_seek,
+            audio::commands::audio_set_volume,
+            audio::commands::audio_set_speed,
+            audio::commands::audio_stop,
+        ]);
 
     #[cfg(target_os = "macos")]
     let builder = builder.on_window_event(macos::hide_on_close);
