@@ -1,0 +1,5 @@
+{
+    "rust-analyzer.linkedProjects": [
+        "frontend/desktop/src-tauri/Cargo.toml"
+    ]
+}

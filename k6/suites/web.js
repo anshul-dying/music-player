@@ -1,6 +1,6 @@
 import http from "k6/http";
 import { check, group, sleep } from "k6";
-import { WEB_URL } from "../lib/helpers.js";
+import { TEST_VIDEO_ID, WEB_URL } from "../lib/helpers.js";
 
 export const options = {
   stages: [
@@ -15,13 +15,19 @@ export const options = {
 };
 
 const ROUTES = [
-  { path: "/", weight: 0.3 },
-  { path: "/explore", weight: 0.2 },
-  { path: "/search", weight: 0.2 },
+  { path: "/", weight: 0.25 },
+  { path: "/explore", weight: 0.15 },
+  { path: "/search", weight: 0.15 },
   { path: "/library", weight: 0.1 },
-  { path: "/profile", weight: 0.1 },
-  { path: "/share/listening", weight: 0.05 },
-  { path: "/extension", weight: 0.05 },
+  { path: "/profile", weight: 0.08 },
+  { path: `/watch?v=${TEST_VIDEO_ID}`, weight: 0.07 },
+  { path: "/settings", weight: 0.04 },
+  { path: "/login", weight: 0.04 },
+  { path: "/register", weight: 0.03 },
+  { path: "/share/listening", weight: 0.03 },
+  { path: "/extension", weight: 0.02 },
+  { path: "/legal", weight: 0.02 },
+  { path: "/privacy", weight: 0.02 },
 ];
 
 function pickRoute() {

@@ -2,9 +2,11 @@ import http from "k6/http";
 import { check, sleep } from "k6";
 import {
   BASE_URL,
+  TEST_USER_COUNT,
   TEST_VIDEO_ID,
-  authenticate,
+  authenticatePool,
   makeHeaders,
+  pickUserAuth,
   warmLyricsCache,
 } from "../lib/helpers.js";
 
@@ -23,17 +25,22 @@ export const options = {
 };
 
 export function setup() {
-  const auth = authenticate();
+  const pool = authenticatePool(TEST_USER_COUNT);
   warmLyricsCache();
-  return auth;
+  return pool;
 }
 
 export default function (data) {
-  const { baseHeaders } = makeHeaders(data);
+  const { baseHeaders } = makeHeaders(pickUserAuth(data));
+  const roll = Math.random();
   const res =
-    Math.random() < 0.5
+    roll < 0.35
       ? http.get(`${BASE_URL}/api/playlists`, { headers: baseHeaders })
-      : http.get(`${BASE_URL}/api/lyrics?videoId=${TEST_VIDEO_ID}`);
+      : roll < 0.65
+        ? http.get(`${BASE_URL}/api/lyrics?videoId=${TEST_VIDEO_ID}`)
+        : roll < 0.85
+          ? http.get(`${BASE_URL}/api/auth/get-session`, { headers: baseHeaders })
+          : http.get(`${BASE_URL}/api/history`, { headers: baseHeaders });
 
   check(res, { "200": (r) => r.status === 200 });
   sleep(0.1);

@@ -2,9 +2,12 @@ import http from "k6/http";
 import { check, sleep } from "k6";
 import {
   BASE_URL,
+  TEST_USER_COUNT,
   TEST_VIDEO_ID,
-  authenticate,
+  authenticatePool,
   makeHeaders,
+  pickUserAuth,
+  telemetryPayload,
   warmLyricsCache,
 } from "../lib/helpers.js";
 
@@ -23,28 +26,32 @@ export const options = {
 };
 
 export function setup() {
-  const auth = authenticate();
+  const pool = authenticatePool(TEST_USER_COUNT);
   warmLyricsCache();
-  return auth;
+  return pool;
 }
 
 export default function (data) {
-  const { baseHeaders, jsonHeaders } = makeHeaders(data);
+  const { baseHeaders, jsonHeaders } = makeHeaders(pickUserAuth(data));
   const roll = Math.random();
 
-  if (roll < 0.4) {
+  if (roll < 0.3) {
     check(http.get(`${BASE_URL}/api/playlists`, { headers: baseHeaders }), {
       "200": (r) => r.status === 200,
     });
-  } else if (roll < 0.75) {
+  } else if (roll < 0.55) {
     check(http.get(`${BASE_URL}/api/lyrics?videoId=${TEST_VIDEO_ID}`), {
       "200": (r) => r.status === 200,
     });
-  } else if (roll < 0.9) {
+  } else if (roll < 0.7) {
+    check(http.get(`${BASE_URL}/api/auth/get-session`, { headers: baseHeaders }), {
+      "200": (r) => r.status === 200,
+    });
+  } else if (roll < 0.85) {
     check(http.get(`${BASE_URL}/api/profile/stats?range=30d`, { headers: baseHeaders }), {
       "200": (r) => r.status === 200,
     });
-  } else {
+  } else if (roll < 0.92) {
     check(
       http.post(
         `${BASE_URL}/api/history`,
@@ -53,6 +60,17 @@ export default function (data) {
       ),
       { "201": (r) => r.status === 201 }
     );
+  } else if (roll < 0.96) {
+    check(
+      http.post(`${BASE_URL}/api/telemetry/errors`, telemetryPayload("/soak"), {
+        headers: jsonHeaders,
+      }),
+      { "202": (r) => r.status === 202 }
+    );
+  } else {
+    check(http.get(`${BASE_URL}/api/account/export`, { headers: baseHeaders }), {
+      "200": (r) => r.status === 200,
+    });
   }
 
   sleep(0.25);

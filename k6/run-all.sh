@@ -137,8 +137,8 @@ echo "ts,load1,mem_used_mb,node_cpu,node_mb,pg_cpu,pg_mb,redis_mb" > "$RESOURCE_
     ts="$(date +%s)"
     load1="$(awk '{print $1}' /proc/loadavg)"
     mem_used_mb="$(free -m | awk '/Mem:/ {print $3}')"
-    read -r node_cpu node_mb < <(ps -eo comm,%cpu,rss --no-headers | awk '$1 ~ /^(node|tsx)$/ {c+=$2; m+=$3} END {printf "%.1f %.0f", c, m/1024}')
-    read -r pg_cpu pg_mb < <(ps -eo comm,%cpu,rss --no-headers | awk '$1 ~ /^postgres/ {c+=$2; m+=$3} END {printf "%.1f %.0f", c, m/1024}')
+    read -r node_cpu node_mb < <(ps -eo comm,%cpu,rss --no-headers | awk '$1 ~ /^(node|tsx)$/ {c+=$2; m+=$3} END {printf "%.1f %.0f\n", c, m/1024}')
+    read -r pg_cpu pg_mb < <(ps -eo comm,%cpu,rss --no-headers | awk '$1 ~ /^postgres/ {c+=$2; m+=$3} END {printf "%.1f %.0f\n", c, m/1024}')
     redis_mb="$(ps -eo comm,rss --no-headers | awk '$1 ~ /^redis-server/ {m+=$2} END {printf "%.0f", m/1024}')"
     echo "$ts,$load1,$mem_used_mb,$node_cpu,$node_mb,$pg_cpu,$pg_mb,$redis_mb" >> "$RESOURCE_CSV"
     sleep 1

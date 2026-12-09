@@ -6,6 +6,7 @@ export const WEB_URL = __ENV.WEB_URL || "http://localhost:3000";
 export const TEST_EMAIL = __ENV.TEST_EMAIL || "loadtest@example.com";
 export const TEST_PASSWORD = __ENV.TEST_PASSWORD || "LoadTestPass123!";
 export const TEST_VIDEO_ID = __ENV.TEST_VIDEO_ID || "dQw4w9WgXcQ";
+export const TEST_USER_COUNT = Math.max(1, Number(__ENV.TEST_USER_COUNT || 20));
 
 export function buildCookieHeader(res) {
   const cookies = res.cookies || {};
@@ -15,8 +16,14 @@ export function buildCookieHeader(res) {
     .join("; ");
 }
 
+export function indexedEmail(baseEmail, index) {
+  const at = baseEmail.indexOf("@");
+  if (at === -1) return `${baseEmail}-u${index}`;
+  return `${baseEmail.slice(0, at)}-u${index}${baseEmail.slice(at)}`;
+}
+
 /**
- * Authenticates once in setup() and returns { cookie, bearer }.
+ * Authenticates a single user and returns { cookie, bearer, email }.
  * Uses sign-in first and falls back to sign-up without polluting http_req_failed.
  */
 export function authenticate(
@@ -47,9 +54,28 @@ export function authenticate(
   check(res, { "auth succeeded": (r) => r.status === 200 });
 
   return {
+    email,
     cookie: buildCookieHeader(res),
     bearer: res.headers["Set-Auth-Token"] || res.headers["set-auth-token"] || "",
   };
+}
+
+/**
+ * Authenticates a pool of N distinct users in setup() for multi-user load tests.
+ */
+export function authenticatePool(count = TEST_USER_COUNT) {
+  const users = [];
+  for (let i = 0; i < count; i++) {
+    users.push(authenticate(indexedEmail(TEST_EMAIL, i), TEST_PASSWORD, `Load Test User ${i}`));
+  }
+  return { users };
+}
+
+export function pickUserAuth(data) {
+  if (data?.users && data.users.length > 0) {
+    return data.users[(__VU - 1) % data.users.length];
+  }
+  return data;
 }
 
 export function warmLyricsCache(videoId = TEST_VIDEO_ID) {
@@ -71,4 +97,18 @@ export function makeHeaders(auth) {
       "Content-Type": "application/json",
     },
   };
+}
+
+export function telemetryPayload(route = "/watch") {
+  return JSON.stringify({
+    events: [
+      {
+        message: "k6 synthetic telemetry event",
+        level: "info",
+        route,
+        source: "k6",
+        timestamp: new Date().toISOString(),
+      },
+    ],
+  });
 }

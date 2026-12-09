@@ -33,5 +33,6 @@ Modular `k6` load testing suite for the Music Player API and Next.js frontend.
 - `BASE_URL` — API base URL (default: `http://localhost:4000`)
 - `WEB_URL` — Frontend base URL (default: `http://localhost:3000`)
 - `TEST_EMAIL` / `TEST_PASSWORD` — Test account credentials
+- `TEST_USER_COUNT` — Number of distinct users in the multi-user pool (default: `20`)
 - `TEST_VIDEO_ID` — Video ID warmed in Redis for lyrics tests (default: `dQw4w9WgXcQ`)
 - `SOAK_DURATION` — Hold duration for `soak.js` (default: `5m`)

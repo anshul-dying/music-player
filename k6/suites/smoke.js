@@ -3,8 +3,10 @@ import { check, group, sleep } from "k6";
 import {
   BASE_URL,
   TEST_VIDEO_ID,
-  authenticate,
+  authenticatePool,
   makeHeaders,
+  pickUserAuth,
+  telemetryPayload,
   warmLyricsCache,
 } from "../lib/helpers.js";
 
@@ -18,17 +20,19 @@ export const options = {
 };
 
 export function setup() {
-  const auth = authenticate();
+  const pool = authenticatePool(2);
   warmLyricsCache();
-  return auth;
+  return pool;
 }
 
 export default function (data) {
-  const { baseHeaders, jsonHeaders } = makeHeaders(data);
+  const { baseHeaders, jsonHeaders } = makeHeaders(pickUserAuth(data));
 
-  group("healthz", () => {
-    const res = http.get(`${BASE_URL}/healthz`);
-    check(res, { "healthz 200": (r) => r.status === 200 });
+  group("healthz & auth", () => {
+    check(http.get(`${BASE_URL}/healthz`), { "healthz 200": (r) => r.status === 200 });
+    check(http.get(`${BASE_URL}/api/auth/get-session`, { headers: baseHeaders }), {
+      "session 200": (r) => r.status === 200,
+    });
   });
 
   group("reads", () => {
@@ -46,6 +50,12 @@ export default function (data) {
     });
     check(http.get(`${BASE_URL}/api/lyrics?videoId=${TEST_VIDEO_ID}`), {
       "lyrics 200": (r) => r.status === 200,
+    });
+    check(http.get(`${BASE_URL}/api/auth/spotify/status`, { headers: baseHeaders }), {
+      "spotify status 200": (r) => r.status === 200,
+    });
+    check(http.get(`${BASE_URL}/api/account/export`, { headers: baseHeaders }), {
+      "account export 200": (r) => r.status === 200,
     });
   });
 
@@ -75,6 +85,45 @@ export default function (data) {
     check(http.del(`${BASE_URL}/api/likes/${trackId}`, null, { headers: baseHeaders }), {
       "like del 200": (r) => r.status === 200,
     });
+
+    const plRes = http.post(
+      `${BASE_URL}/api/playlists`,
+      JSON.stringify({ name: `smoke-pl-${__VU}-${__ITER}` }),
+      { headers: jsonHeaders }
+    );
+    if (check(plRes, { "playlist post 201": (r) => r.status === 201 })) {
+      const plId = plRes.json("playlist.id");
+      check(
+        http.post(
+          `${BASE_URL}/api/playlists/${plId}/tracks`,
+          JSON.stringify({ tracks: [{ videoId: TEST_VIDEO_ID, title: "Track", artist: "Artist" }] }),
+          { headers: jsonHeaders }
+        ),
+        { "playlist add track 201": (r) => r.status === 201 }
+      );
+      check(http.get(`${BASE_URL}/api/playlists/${plId}/tracks`, { headers: baseHeaders }), {
+        "playlist tracks 200": (r) => r.status === 200,
+      });
+      check(http.get(`${BASE_URL}/api/playlists/${plId}/public`), {
+        "playlist public 200": (r) => r.status === 200,
+      });
+      check(
+        http.del(`${BASE_URL}/api/playlists/${plId}/tracks/${TEST_VIDEO_ID}`, null, {
+          headers: baseHeaders,
+        }),
+        { "playlist del track 200": (r) => r.status === 200 }
+      );
+      check(http.del(`${BASE_URL}/api/playlists/${plId}`, null, { headers: baseHeaders }), {
+        "playlist del 200": (r) => r.status === 200,
+      });
+    }
+
+    check(
+      http.post(`${BASE_URL}/api/telemetry/errors`, telemetryPayload("/smoke"), {
+        headers: jsonHeaders,
+      }),
+      { "telemetry 202": (r) => r.status === 202 }
+    );
   });
 
   sleep(0.5);
