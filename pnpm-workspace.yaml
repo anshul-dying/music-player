@@ -1,12 +1,7 @@
 packages:
   - packages/*
-  - frontend/app
-  - frontend/extension
-  - backend/api
-  - backend/worker
-  - backend/db
-  - backend/shared
-  - backend/edge-proxy
-
+  - frontend/*
+  - backend/*
+  
 onlyBuiltDependencies:
   - esbuild

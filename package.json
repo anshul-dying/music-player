@@ -11,6 +11,8 @@
     "dev:ext": "pnpm --filter @mp/extension dev",
     "dev:api": "pnpm --filter @mp/api dev",
     "dev:worker": "pnpm --filter @mp/worker dev",
+    "dev:mobile": "pnpm --filter @mp/mobile start",
+    "android:mobile": "pnpm --filter @mp/mobile android",
     "package:ext": "pnpm --filter @mp/extension zip && mkdir -p frontend/app/public/downloads && cp frontend/extension/.output/*.zip frontend/app/public/downloads/ganegan-extension.zip",
     "db:migrate": "pnpm --filter @mp/db migrate",
     "db:studio": "pnpm --filter @mp/db studio",
