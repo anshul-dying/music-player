@@ -19,6 +19,7 @@
     "db:studio": "pnpm --filter @mp/db studio",
     "build": "pnpm -r build",
     "build:desktop": "pnpm --filter @mp/desktop tauri build",
+    "build:desktop:mac-universal": "pnpm --filter @mp/desktop tauri build --target universal-apple-darwin",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
     "check:lines": "python3 scripts/check_file_length.py --max-lines 300",
