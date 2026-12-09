@@ -23,9 +23,19 @@ export interface VerdictEntry {
  */
 export class VerdictCache {
   private inMemoryCache: Map<InnerTubeClientName, VerdictEntry> = new Map();
+  private readonly priority: readonly InnerTubeClientName[];
 
-  constructor() {
+  /**
+   * @param priority Clients to walk, in order. Defaults to CLIENT_WALK_PRIORITY. A native
+   * player that can't speak SABR (the desktop app's mpv) passes only direct-URL clients.
+   */
+  constructor(priority: readonly InnerTubeClientName[] = CLIENT_WALK_PRIORITY) {
+    this.priority = priority.length > 0 ? priority : CLIENT_WALK_PRIORITY;
     this.hydrateFromStorage();
+  }
+
+  getPriority(): readonly InnerTubeClientName[] {
+    return this.priority;
   }
 
   private hydrateFromStorage(): void {
@@ -96,7 +106,7 @@ export class VerdictCache {
    * Get active (non-benched) clients in priority order
    */
   getActiveClients(): InnerTubeClientName[] {
-    return CLIENT_WALK_PRIORITY.filter((client) => !this.isBenched(client));
+    return this.priority.filter((client) => !this.isBenched(client));
   }
 
   /**
@@ -104,7 +114,7 @@ export class VerdictCache {
    */
   getAllVerdicts(): Record<InnerTubeClientName, VerdictEntry | null> {
     const result = {} as Record<InnerTubeClientName, VerdictEntry | null>;
-    for (const client of CLIENT_WALK_PRIORITY) {
+    for (const client of this.priority) {
       result[client] = this.isBenched(client) ? this.inMemoryCache.get(client)! : null;
     }
     return result;

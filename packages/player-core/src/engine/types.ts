@@ -24,4 +24,6 @@ export interface PlayerEngineOptions {
   networkAdapter?: NetworkAdapter;
   audioDriver?: AudioDriver;
   mediaElement?: HTMLMediaElement;
+  /** InnerTube clients to walk for streams, in order. Defaults to CLIENT_WALK_PRIORITY. */
+  clientPriority?: readonly InnerTubeClientName[];
 }

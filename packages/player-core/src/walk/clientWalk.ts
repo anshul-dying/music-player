@@ -10,7 +10,6 @@ import { decipherAudioFormats } from '../innertube/signatureCipher';
 import { fetchWebPlayerFallback } from '../innertube/webFallback';
 import { NetworkAdapter } from '../adapters/network';
 import {
-  CLIENT_WALK_PRIORITY,
   BENCH_DURATION_MS,
   VerdictCache,
   STREAM_CACHE_TTL_MS,
@@ -182,12 +181,13 @@ export async function executeClientWalk(
     streamResultCache.delete(videoId);
   }
 
+  const priority = cache.getPriority();
   let candidates = cache.getActiveClients();
 
   // If every client was benched, clear cache and try top priority again
   if (candidates.length === 0) {
     cache.clear();
-    candidates = [...CLIENT_WALK_PRIORITY];
+    candidates = [...priority];
   }
 
   // 2. Iterate candidates in priority order (WEB_REMIX -> VISIONOS -> IOS -> WEB -> MWEB)
@@ -209,9 +209,9 @@ export async function executeClientWalk(
   }
 
   // If the filtered candidates failed but some clients were previously benched, retry all clients fresh once
-  if (candidates.length < CLIENT_WALK_PRIORITY.length) {
+  if (candidates.length < priority.length) {
     cache.clear();
-    const remaining = CLIENT_WALK_PRIORITY.filter((c) => !candidates.includes(c));
+    const remaining = priority.filter((c) => !candidates.includes(c));
     for (const client of remaining) {
       try {
         const result = await attemptClient(client, videoId, innerTubeClient, cache);
