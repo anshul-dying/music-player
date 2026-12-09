@@ -5,7 +5,12 @@ import { getDb } from "@mp/db";
 import { resolveAuthSecret } from "./authSecret.js";
 import { sendTransactionalEmail } from "./email.js";
 
-const defaultOrigins = ["http://localhost:3000", "http://localhost:4000", "ganegan://"];
+const defaultOrigins = [
+  "http://localhost:3000", 
+  "http://localhost:4000", 
+  "ganegan://",
+  "http://tauri.localhost"
+];
 const envOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim()).filter(Boolean)
   : [];
