@@ -112,9 +112,17 @@ jobs:
           Invoke-WebRequest -Uri $asset.browser_download_url -OutFile "$env:TEMP/mpv-dev.7z"
           7z x "$env:TEMP/mpv-dev.7z" -o"$env:TEMP/mpv-dev" -y | Out-Null
           $dll = Get-ChildItem -Path "$env:TEMP/mpv-dev" -Filter "libmpv-2.dll" -Recurse | Select-Object -First 1
-          $def = Get-ChildItem -Path "$env:TEMP/mpv-dev" -Filter "mpv.def" -Recurse | Select-Object -First 1
+          if (-not $dll) { throw "libmpv-2.dll not found in mpv-dev archive" }
           Copy-Item $dll.FullName "$vendor/libmpv-2.dll"
-          Copy-Item $def.FullName "$vendor/mpv.def"
+          $def = Get-ChildItem -Path "$env:TEMP/mpv-dev" -Filter "*mpv*.def" -Recurse | Select-Object -First 1
+          if ($def) {
+            Copy-Item $def.FullName "$vendor/mpv.def"
+          } else {
+            $exports = dumpbin /exports "$vendor/libmpv-2.dll" | ForEach-Object {
+              if ($_ -match '^\s*\d+\s+[0-9A-Fa-f]+\s+[0-9A-Fa-f]+\s+(mpv_\S+)') { $matches[1] }
+            }
+            @("LIBRARY libmpv-2.dll", "EXPORTS") + $exports | Set-Content "$vendor/mpv.def"
+          }
           lib.exe /def:"$vendor/mpv.def" /machine:x64 /out:"$vendor/mpv.lib"
           "MPV_LIB_DIR=$((Resolve-Path $vendor).Path)" | Out-File -FilePath $env:GITHUB_ENV -Append
 
