@@ -60,6 +60,7 @@ export async function buildServer(opts?: BuildServerOptions): Promise<FastifyIns
   await app.register(cors, {
     origin: trustedOrigins,
     credentials: true,
+    exposedHeaders: ["set-auth-token"],
   });
 
   await app.register(cookie);
@@ -83,6 +84,15 @@ export async function buildServer(opts?: BuildServerOptions): Promise<FastifyIns
     // single value, so hand it the address Fastify resolved through trustProxy.
     req.raw.headers["x-forwarded-for"] = req.ip;
     reply.raw.setHeader("x-request-id", String(req.id));
+    // reply.hijack() bypasses Fastify's onSend hook (where @fastify/cors adds headers),
+    // so apply CORS headers directly on reply.raw for Better Auth responses.
+    const origin = req.headers.origin;
+    if (origin && trustedOrigins.includes(origin)) {
+      reply.raw.setHeader("Access-Control-Allow-Origin", origin);
+      reply.raw.setHeader("Access-Control-Allow-Credentials", "true");
+      reply.raw.setHeader("Access-Control-Expose-Headers", "set-auth-token");
+      reply.raw.setHeader("Vary", "Origin");
+    }
     reply.hijack();
     toNodeHandler(auth)(req.raw, reply.raw);
   });
