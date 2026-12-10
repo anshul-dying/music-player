@@ -77,7 +77,13 @@ export async function buildServer(opts?: BuildServerOptions): Promise<FastifyIns
   // body parser never consumes the stream — Better Auth parses it itself.
   app.addHook("onRequest", async (req, reply) => {
     const url = req.raw.url?.split("?")[0];
-    if (url?.startsWith("/api/auth/spotify/") || url === "/api/auth/desktop-callback") return;
+    if (
+      url?.startsWith("/api/auth/spotify/") ||
+      url === "/api/auth/desktop-callback" ||
+      url === "/api/auth/desktop-google"
+    ) {
+      return;
+    }
     if (url !== "/api/auth" && !url?.startsWith("/api/auth/")) return;
     if (await limitCredentials?.(req, reply)) return reply;
     // Better Auth keys its own limiter on X-Forwarded-For and only accepts a
@@ -100,6 +106,25 @@ export async function buildServer(opts?: BuildServerOptions): Promise<FastifyIns
   app.setErrorHandler(errorHandler);
 
   app.get("/healthz", async () => ({ ok: true, ts: Date.now() }));
+
+  app.get("/api/auth/desktop-google", async (req, reply) => {
+    const res = await auth.api.signInSocial({
+      headers: fromNodeHeaders(req.headers),
+      body: {
+        provider: "google",
+        callbackURL: "/api/auth/desktop-callback",
+      },
+      asResponse: true,
+    });
+    for (const c of res.headers.getSetCookie()) {
+      reply.header("set-cookie", c);
+    }
+    const data = (await res.json()) as { url?: string };
+    if (!data?.url) {
+      return reply.code(500).send({ error: "Google OAuth is not configured" });
+    }
+    return reply.redirect(data.url);
+  });
 
   app.get("/api/auth/desktop-callback", async (req, reply) => {
     const res = await auth.api.getSession({

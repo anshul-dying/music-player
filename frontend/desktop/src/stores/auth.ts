@@ -126,16 +126,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     loginWithGoogle: async () => {
         try {
-            const res = await authClient.signIn.social({
-                provider: 'google',
-                callbackURL: `${API_BASE_URL}/api/auth/desktop-callback`,
-                disableRedirect: true,
-            });
-            const url = res?.data?.url || `${API_BASE_URL}/api/auth/sign-in/social`;
-            if(res?.error) {
-                return { success: false, error: res.error.message || 'Google sign-in failed.' };
-            }
-            await openUrl(url);
+            await openUrl(`${API_BASE_URL}/api/auth/desktop-google`);
             return { success: true };
         } catch(err) {
             return { success: false, error: err instanceof Error ? err.message : 'Could not open browser.' };
