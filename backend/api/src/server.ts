@@ -1,4 +1,4 @@
-import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
+import { toNodeHandler } from "better-auth/node";
 import Fastify, { type FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
 import cookie from "@fastify/cookie";
@@ -15,6 +15,7 @@ import { historyRoutes } from "./routes/history.js";
 import { lyricsRoutes } from "./routes/lyrics.js";
 import { importRoutes } from "./routes/import.js";
 import { spotifyAuthRoutes } from "./routes/spotifyAuth.js";
+import { desktopAuthRoutes } from "./routes/desktopAuth.js";
 import { accountRoutes } from "./routes/account.js";
 import { profileRoutes } from "./routes/profile.js";
 import { telemetryRoutes } from "./routes/telemetry.js";
@@ -77,11 +78,7 @@ export async function buildServer(opts?: BuildServerOptions): Promise<FastifyIns
   // body parser never consumes the stream — Better Auth parses it itself.
   app.addHook("onRequest", async (req, reply) => {
     const url = req.raw.url?.split("?")[0];
-    if (
-      url?.startsWith("/api/auth/spotify/") ||
-      url === "/api/auth/desktop-callback" ||
-      url === "/api/auth/desktop-google"
-    ) {
+    if (url?.startsWith("/api/auth/spotify/") || url?.startsWith("/api/auth/desktop-")) {
       return;
     }
     if (url !== "/api/auth" && !url?.startsWith("/api/auth/")) return;
@@ -107,43 +104,13 @@ export async function buildServer(opts?: BuildServerOptions): Promise<FastifyIns
 
   app.get("/healthz", async () => ({ ok: true, ts: Date.now() }));
 
-  app.get("/api/auth/desktop-google", async (req, reply) => {
-    const res = await auth.api.signInSocial({
-      headers: fromNodeHeaders(req.headers),
-      body: {
-        provider: "google",
-        callbackURL: "/api/auth/desktop-callback",
-      },
-      asResponse: true,
-    });
-    for (const c of res.headers.getSetCookie()) {
-      reply.header("set-cookie", c);
-    }
-    const data = (await res.json()) as { url?: string };
-    if (!data?.url) {
-      return reply.code(500).send({ error: "Google OAuth is not configured" });
-    }
-    return reply.redirect(data.url);
-  });
-
-  app.get("/api/auth/desktop-callback", async (req, reply) => {
-    const res = await auth.api.getSession({
-      headers: fromNodeHeaders(req.headers),
-      asResponse: true,
-    });
-    const token = res.headers.get("set-auth-token");
-    const target = token
-      ? `ganegan://auth/callback?token=${encodeURIComponent(token)}`
-      : "ganegan://auth/callback";
-    return reply.redirect(target);
-  });
-
   await app.register(playlistsRoutes, { prefix: "/api/playlists" });
   await app.register(likesRoutes, { prefix: "/api/likes" });
   await app.register(historyRoutes, { prefix: "/api/history" });
   await app.register(lyricsRoutes, { prefix: "/api/lyrics" });
   await app.register(importRoutes, { prefix: "/api/import" });
   await app.register(spotifyAuthRoutes, { prefix: "/api/auth/spotify" });
+  await app.register(desktopAuthRoutes, { prefix: "/api/auth" });
   await app.register(accountRoutes, { prefix: "/api/account" });
   await app.register(profileRoutes, { prefix: "/api/profile" });
   await app.register(telemetryRoutes, { prefix: "/api/telemetry" });

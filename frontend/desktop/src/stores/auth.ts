@@ -126,8 +126,28 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     loginWithGoogle: async () => {
         try {
-            await openUrl(`${API_BASE_URL}/api/auth/desktop-google`);
-            return { success: true };
+            const ticket = crypto.randomUUID();
+            await openUrl(`${API_BASE_URL}/api/auth/desktop-google?ticket=${encodeURIComponent(ticket)}`);
+
+            const deadline = Date.now() + 120_000;
+            while (Date.now() < deadline) {
+                if (get().isAuthenticated) return { success: true };
+                await new Promise((r) => setTimeout(r, 1500));
+                try {
+                    const res = await fetch(`${API_BASE_URL}/api/auth/desktop-poll?ticket=${encodeURIComponent(ticket)}`);
+                    if (res.ok) {
+                        const data = (await res.json()) as { token?: string | null };
+                        if (data.token) {
+                            setAuthToken(data.token);
+                            await get().initializeSession();
+                            return { success: true };
+                        }
+                    }
+                } catch {
+                    // Retry until deadline
+                }
+            }
+            return { success: false, error: 'Google sign-in timed out. Please try again.' };
         } catch(err) {
             return { success: false, error: err instanceof Error ? err.message : 'Could not open browser.' };
         }

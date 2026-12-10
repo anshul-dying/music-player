@@ -11,7 +11,7 @@ import { AlbumView, ArtistView, PlaylistView } from './views/CollectionViews';
 import { FeedView } from './views/FeedView';
 import { LoginView } from './views/LoginView';
 import { SearchView } from './views/SearchView';
-import { onOpenUrl } from '@tauri-apps/plugin-deep-link';
+import { getCurrent, onOpenUrl } from '@tauri-apps/plugin-deep-link';
 import { useAuthStore } from './stores/auth';
 
 function RouteView() {
@@ -59,6 +59,13 @@ export default function App() {
   useEffect(() => {
     const auth = useAuthStore.getState();
     void auth.initializeSession();
+
+    void getCurrent().then((urls) => {
+      if (!urls) return;
+      for (const url of urls) {
+        void auth.handleDeepLinkCallback(url);
+      }
+    });
 
     let unlisten: (() => void) | undefined;
     void onOpenUrl((urls) => {

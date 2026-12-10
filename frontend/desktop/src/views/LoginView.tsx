@@ -78,10 +78,14 @@ export function LoginView() {
 
   const handleGoogle = async () => {
     clearMessages();
+    setStatusMessage('Complete Google sign-in in your browser...');
     setIsLoading(true);
     try {
       const res = await loginWithGoogle();
-      if (!res.success) setErrorMessage(res.error || 'Google sign-in failed.');
+      if (!res.success) {
+        setStatusMessage(null);
+        setErrorMessage(res.error || 'Google sign-in failed.');
+      }
     } finally {
       setIsLoading(false);
     }
