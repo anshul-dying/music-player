@@ -5,11 +5,15 @@ import { getDb } from "@mp/db";
 import { resolveAuthSecret } from "./authSecret.js";
 import { sendTransactionalEmail } from "./email.js";
 
+// Tauri webview origins: Windows (WebView2) serves the app from http://tauri.localhost,
+// macOS and Linux (WebKit) from tauri://localhost, and `tauri dev` from the Vite port.
 const defaultOrigins = [
-  "http://localhost:3000", 
-  "http://localhost:4000", 
+  "http://localhost:3000",
+  "http://localhost:4000",
   "ganegan://",
-  "http://tauri.localhost"
+  "http://tauri.localhost",
+  "tauri://localhost",
+  "http://localhost:1420",
 ];
 const envOrigins = process.env.CORS_ORIGIN
   ? process.env.CORS_ORIGIN.split(",").map((o) => o.trim()).filter(Boolean)

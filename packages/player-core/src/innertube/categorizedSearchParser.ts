@@ -1,5 +1,6 @@
 import { CategorizedSearchResults, ShelfItemData, Track } from '../types';
 import { parseSearchResults } from './searchParsers';
+import { readResponsiveSubtitle } from './subtitleRuns';
 
 function joinRuns(runs: any[] | undefined): string {
   if (!Array.isArray(runs)) return '';
@@ -122,7 +123,16 @@ export function parseCategorizedSearchResults(data: any): CategorizedSearchResul
     const videoId: string | undefined = endpoint?.watchEndpoint?.videoId;
     if (videoId && title && !seenSongs.has(videoId)) {
       seenSongs.add(videoId);
-      songs.push({ id: videoId, videoId, title, artist: subtitle || 'YouTube Music', duration: 0, thumbnail });
+      // The card subtitle reads like a row's ("Song • Artist • 4:29"), so parse it the same way.
+      const runs = card.subtitle?.runs;
+      const { artist, artistId, album, albumId, duration } = readResponsiveSubtitle(
+        { flexColumns: [null, { musicResponsiveListItemFlexColumnRenderer: { text: { runs } } }] },
+        title,
+      );
+      // thumbnails (not only thumbnail) keeps the best match on top in preferOfficialAtvTracks,
+      // which ranks songs with square art first.
+      const thumbnails = card.thumbnail?.musicThumbnailRenderer?.thumbnail?.thumbnails;
+      songs.push({ id: videoId, videoId, title, artist, artistId, album, albumId, duration, thumbnail, thumbnails });
     }
   };
 
@@ -134,6 +144,12 @@ export function parseCategorizedSearchResults(data: any): CategorizedSearchResul
     }
     if (node.musicCardShelfRenderer) {
       processTopCard(node.musicCardShelfRenderer);
+    }
+    // Some responses drop the Songs/Albums shelves and put each result in its own
+    // itemSectionRenderer. Rows inside the top card stay ignored: they relate to the
+    // card's subject (sometimes a podcast), not to the query.
+    for (const entry of node.itemSectionRenderer?.contents ?? []) {
+      if (entry?.musicResponsiveListItemRenderer) processResponsiveItem(entry.musicResponsiveListItemRenderer, '');
     }
     if (node.musicShelfRenderer) {
       const shelf = node.musicShelfRenderer;

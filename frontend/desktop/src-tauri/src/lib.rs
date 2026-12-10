@@ -1,12 +1,37 @@
-#[tauri::command]
-fn ping() -> String {
-    "Rust Backend Connected".to_string()
-}
+mod audio;
+#[cfg(target_os = "macos")]
+mod macos;
+
+use tauri::Manager;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![ping])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_http::init())
+        .setup(|app| {
+            let player = audio::AudioPlayer::new(app.handle().clone())?;
+            app.manage(player);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            audio::commands::audio_load,
+            audio::commands::audio_play,
+            audio::commands::audio_pause,
+            audio::commands::audio_seek,
+            audio::commands::audio_set_volume,
+            audio::commands::audio_set_speed,
+            audio::commands::audio_stop,
+        ]);
+
+    #[cfg(target_os = "macos")]
+    let builder = builder.on_window_event(macos::hide_on_close);
+
+    let app = builder
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+
+    #[cfg(target_os = "macos")]
+    app.run(macos::on_run_event);
+    #[cfg(not(target_os = "macos"))]
+    app.run(|_, _| {});
 }

@@ -44,7 +44,7 @@ export class PlayerEngine extends TypedEventEmitter<PlayerEngineEvents> {
     super();
     this.networkAdapter = options.networkAdapter || new NativeHttpAdapter();
     this.innerTube = new InnerTubeClient({ networkAdapter: this.networkAdapter });
-    this.verdictCache = new VerdictCache();
+    this.verdictCache = new VerdictCache(options.clientPriority);
     this.audioDriver = options.audioDriver || new ShakaMseAudioDriver();
 
     this.driverCoordinator = attachDriverCoordinator({
