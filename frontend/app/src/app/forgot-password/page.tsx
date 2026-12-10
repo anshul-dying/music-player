@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Mail } from 'lucide-react';
-import { CardContent, Button, FormField, Input, Alert, Stack, Text } from '@mp/dying';
+import { CardContent, Button, Form, FormField, Input, Alert, Stack, Text } from '@mp/dying';
 import { authClient } from '../../lib/auth-client';
 import { AuthPageShell } from '../../components/auth/AuthPageShell';
 
@@ -52,7 +52,7 @@ export default function ForgotPasswordPage() {
               If an account exists for {email}, a reset link has been sent.
             </Alert>
           ) : (
-            <form onSubmit={handleSubmit}>
+            <Form onSubmit={handleSubmit}>
               <Stack gap="4">
                 <FormField label="Email Address" id="forgot-email" required>
                   <Input
@@ -70,7 +70,7 @@ export default function ForgotPasswordPage() {
                   Send Reset Link
                 </Button>
               </Stack>
-            </form>
+            </Form>
           )}
         </Stack>
       </CardContent>

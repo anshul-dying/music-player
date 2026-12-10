@@ -9,6 +9,7 @@ import {
   DialogDescription,
   DialogFooter,
   Button,
+  Form,
   FormField,
   Input,
   Alert,
@@ -78,7 +79,7 @@ export const DeleteAccountDialog: React.FC<DeleteAccountDialogProps> = ({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleDelete}>
+        <Form onSubmit={handleDelete}>
           <Stack gap="4" className="py-2">
             {error && <Alert variant="error">{error}</Alert>}
             <FormField label="Type DELETE to confirm" id="delete-confirm-input" required>
@@ -107,7 +108,7 @@ export const DeleteAccountDialog: React.FC<DeleteAccountDialogProps> = ({
               Delete Forever
             </Button>
           </DialogFooter>
-        </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );

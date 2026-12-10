@@ -3,7 +3,7 @@
 import React, { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Lock } from 'lucide-react';
-import { CardContent, Button, FormField, Input, Alert, Stack, Text } from '@mp/dying';
+import { CardContent, Button, Form, FormField, Input, Alert, Stack, Text } from '@mp/dying';
 import { authClient } from '../../lib/auth-client';
 import { AuthPageShell } from '../../components/auth/AuthPageShell';
 
@@ -66,7 +66,7 @@ function ResetPasswordForm() {
           Your password has been reset. Redirecting to sign in...
         </Alert>
       ) : (
-        <form onSubmit={handleSubmit}>
+        <Form onSubmit={handleSubmit}>
           <Stack gap="4">
             <FormField label="New Password" id="new-password" required>
               <Input
@@ -96,7 +96,7 @@ function ResetPasswordForm() {
               Update Password
             </Button>
           </Stack>
-        </form>
+        </Form>
       )}
     </Stack>
   );

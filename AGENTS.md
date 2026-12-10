@@ -12,7 +12,7 @@ Unless explicitly justified and documented in a PR, **DO NOT**:
 
 - Use raw arbitrary Tailwind utility class strings (e.g. `bg-[#1e1e22]`, `text-[#86868b]`, `border-white/[0.08]`). Always use semantic tokens (`bg-surface`, `bg-canvas`, `text-text-primary`, `text-text-secondary`, `border-border-subtle`).
 - Write arbitrary CSS classes or inline styles (`style={{ ... }}`).
-- Use raw HTML elements (`<button>`, `<input>`, `<textarea>`, `<select>`, `<dialog>`) when an equivalent Dying component exists.
+- Use raw HTML elements (`<button>`, `<input>`, `<textarea>`, `<select>`, `<dialog>`, `<form>`) when an equivalent Dying component exists.
 - Define local color, typography, radius, shadow, or spacing values.
 - Re-implement existing responsive behavior using one-off ad hoc media queries.
 - Introduce competing UI component libraries or styling frameworks.
@@ -25,6 +25,7 @@ Unless explicitly justified and documented in a PR, **DO NOT**:
 | Instead of | Must Use from `@mp/dying` |
 | --- | --- |
 | Raw `<button>` | `Button` or `IconButton` |
+| Raw `<form>` | `Form` |
 | Raw `<input>` | `Input` (or `FormField` + `Input`) |
 | Raw `<textarea>` | `Textarea` |
 | Raw `<select>` | `Select` |

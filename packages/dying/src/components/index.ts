@@ -49,6 +49,8 @@ export {
   type SelectProps,
   FormField,
   type FormFieldProps,
+  Form,
+  type FormProps,
 } from "./Forms";
 export { Checkbox, type CheckboxProps, Switch, type SwitchProps } from "./Controls";
 

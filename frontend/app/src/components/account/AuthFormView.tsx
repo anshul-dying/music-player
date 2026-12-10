@@ -5,6 +5,7 @@ import {
   DialogFooter,
   Button,
   Input,
+  Form,
   FormField,
   Badge,
   Alert,
@@ -107,7 +108,7 @@ export function AuthFormView({ onSuccess, onClose }: AuthFormViewProps) {
   };
 
   return (
-    <form onSubmit={handleSubmit}>
+    <Form onSubmit={handleSubmit}>
       <Stack gap="4" className="py-4">
         <Flex
           justify="between"
@@ -272,6 +273,6 @@ export function AuthFormView({ onSuccess, onClose }: AuthFormViewProps) {
           </Button>
         </Flex>
       </DialogFooter>
-    </form>
+    </Form>
   );
 }

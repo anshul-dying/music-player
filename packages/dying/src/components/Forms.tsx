@@ -205,3 +205,13 @@ export const FormField = React.forwardRef<HTMLDivElement, FormFieldProps>(
 );
 
 FormField.displayName = "FormField";
+
+export type FormProps = React.FormHTMLAttributes<HTMLFormElement>;
+
+export const Form = React.forwardRef<HTMLFormElement, FormProps>(
+  ({ className, ...props }, ref) => (
+    <form ref={ref} className={cn("w-full", className)} {...props} />
+  )
+);
+
+Form.displayName = "Form";

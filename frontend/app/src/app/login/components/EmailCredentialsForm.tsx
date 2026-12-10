@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Stack, FormField, Input, Button, Flex } from '@mp/dying';
+import { Stack, Form, FormField, Input, Button, Flex } from '@mp/dying';
 import { User, Mail, Lock } from 'lucide-react';
 
 export interface EmailCredentialsFormProps {
@@ -29,7 +29,7 @@ export function EmailCredentialsForm({
   onSubmit,
 }: EmailCredentialsFormProps) {
   return (
-    <form onSubmit={onSubmit}>
+    <Form onSubmit={onSubmit}>
       <Stack gap="3">
         {mode === 'register' && (
           <FormField label="Your Name" id="name-input" required>
@@ -100,6 +100,6 @@ export function EmailCredentialsForm({
             : 'Create GaneGan Account'}
         </Button>
       </Stack>
-    </form>
+    </Form>
   );
 }

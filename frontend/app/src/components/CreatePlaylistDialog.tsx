@@ -10,6 +10,7 @@ import {
   DialogFooter,
   Button,
   Input,
+  Form,
   FormField,
   Stack,
   Flex,
@@ -76,7 +77,7 @@ export const CreatePlaylistDialog: React.FC<CreatePlaylistDialogProps> = ({
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit}>
+        <Form onSubmit={handleSubmit}>
           <Stack gap="4" className="py-4">
             <FormField
               label="Title"
@@ -120,7 +121,7 @@ export const CreatePlaylistDialog: React.FC<CreatePlaylistDialogProps> = ({
               </Button>
             </Flex>
           </DialogFooter>
-        </form>
+        </Form>
       </DialogContent>
     </Dialog>
   );
