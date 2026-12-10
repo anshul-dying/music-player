@@ -1,7 +1,8 @@
 import { forwardRef, useState } from 'react';
-import { Flex, IconButton, SearchInput } from '@mp/dying';
+import { Flex, IconButton, SearchInput, Box } from '@mp/dying';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useNavStore } from '../stores/nav';
+import { AccountMenu } from './auth/AccountMenu';
 
 /** Back and forward buttons plus the search box. Cmd+K focuses the box (see useShortcuts). */
 export const AppHeader = forwardRef<HTMLInputElement>(function AppHeader(_props, searchRef) {
@@ -46,6 +47,9 @@ export const AppHeader = forwardRef<HTMLInputElement>(function AppHeader(_props,
         shortcutBadge="⌘K"
         containerClassName="max-w-xl flex-1"
       />
+      <Box className="ml-auto">
+        <AccountMenu />
+      </Box>
     </Flex>
   );
 });

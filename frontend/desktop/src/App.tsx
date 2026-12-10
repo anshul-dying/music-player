@@ -9,7 +9,10 @@ import { useNavStore } from './stores/nav';
 import { usePlayerStore } from './stores/player';
 import { AlbumView, ArtistView, PlaylistView } from './views/CollectionViews';
 import { FeedView } from './views/FeedView';
+import { LoginView } from './views/LoginView';
 import { SearchView } from './views/SearchView';
+import { onOpenUrl } from '@tauri-apps/plugin-deep-link';
+import { useAuthStore } from './stores/auth';
 
 function RouteView() {
   const route = useNavStore((s) => s.route);
@@ -25,6 +28,8 @@ function RouteView() {
       return <ArtistView id={route.id} />;
     case 'playlist':
       return <PlaylistView id={route.id} />;
+    case 'login':
+      return null;
   }
 }
 
@@ -39,6 +44,7 @@ function usePlayerErrorToast() {
 }
 
 export default function App() {
+  const routeName = useNavStore((s) => s.route.name);
   const searchRef = useRef<HTMLInputElement>(null);
   const [showQueue, setShowQueue] = useState(false);
   const toggleQueue = useCallback(() => setShowQueue((open) => !open), []);
@@ -49,6 +55,28 @@ export default function App() {
 
   useShortcuts({ focusSearch });
   usePlayerErrorToast();
+
+  useEffect(() => {
+    const auth = useAuthStore.getState();
+    void auth.initializeSession();
+
+    let unlisten: (() => void) | undefined;
+    void onOpenUrl((urls) => {
+      for (const url of urls) {
+        void auth.handleDeepLinkCallback(url);
+      }
+    }).then((fn) => {
+      unlisten = fn;
+    });
+
+    return () => {
+      unlisten?.();
+    };
+  }, []);
+
+  if (routeName === 'login') {
+    return <LoginView />;
+  }
 
   return (
     <>

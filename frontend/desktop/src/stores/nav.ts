@@ -7,7 +7,8 @@ export type Route =
   | { name: 'search'; query: string }
   | { name: 'album'; id: string }
   | { name: 'artist'; id: string }
-  | { name: 'playlist'; id: string };
+  | { name: 'playlist'; id: string }
+  | { name: 'login' };
 
 interface NavState {
   route: Route;
