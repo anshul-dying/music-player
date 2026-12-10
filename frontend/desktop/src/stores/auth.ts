@@ -128,7 +128,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         try {
             const res = await authClient.signIn.social({
                 provider: 'google',
-                callbackURL: 'ganegan://auth/callback',
+                callbackURL: `${API_BASE_URL}/api/auth/desktop-callback`,
                 disableRedirect: true,
             });
             const url = res?.data?.url || `${API_BASE_URL}/api/auth/sign-in/social`;

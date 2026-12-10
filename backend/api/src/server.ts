@@ -1,4 +1,4 @@
-import { toNodeHandler } from "better-auth/node";
+import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import Fastify, { type FastifyInstance } from "fastify";
 import cors from "@fastify/cors";
 import cookie from "@fastify/cookie";
@@ -77,7 +77,7 @@ export async function buildServer(opts?: BuildServerOptions): Promise<FastifyIns
   // body parser never consumes the stream — Better Auth parses it itself.
   app.addHook("onRequest", async (req, reply) => {
     const url = req.raw.url?.split("?")[0];
-    if (url?.startsWith("/api/auth/spotify/")) return;
+    if (url?.startsWith("/api/auth/spotify/") || url === "/api/auth/desktop-callback") return;
     if (url !== "/api/auth" && !url?.startsWith("/api/auth/")) return;
     if (await limitCredentials?.(req, reply)) return reply;
     // Better Auth keys its own limiter on X-Forwarded-For and only accepts a
@@ -100,6 +100,18 @@ export async function buildServer(opts?: BuildServerOptions): Promise<FastifyIns
   app.setErrorHandler(errorHandler);
 
   app.get("/healthz", async () => ({ ok: true, ts: Date.now() }));
+
+  app.get("/api/auth/desktop-callback", async (req, reply) => {
+    const res = await auth.api.getSession({
+      headers: fromNodeHeaders(req.headers),
+      asResponse: true,
+    });
+    const token = res.headers.get("set-auth-token");
+    const target = token
+      ? `ganegan://auth/callback?token=${encodeURIComponent(token)}`
+      : "ganegan://auth/callback";
+    return reply.redirect(target);
+  });
 
   await app.register(playlistsRoutes, { prefix: "/api/playlists" });
   await app.register(likesRoutes, { prefix: "/api/likes" });

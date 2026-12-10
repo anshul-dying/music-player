@@ -3,6 +3,8 @@
   "productName": "GaneGan",
   "version": "1.0.0",
   "identifier": "com.ganegan.desktop",
+  "shortDescription": "Ad-free YouTube Music desktop client",
+  "longDescription": "GaneGan is a native desktop YouTube Music client powered by libmpv and the dying design system.",
   "plugins": {
     "deep-link": {
       "desktop": {
@@ -33,6 +35,8 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "shortDescription": "Ad-free YouTube Music desktop client",
+    "longDescription": "GaneGan is a native desktop YouTube Music client powered by libmpv and the dying design system.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
