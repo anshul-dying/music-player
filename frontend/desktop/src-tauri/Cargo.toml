@@ -1,6 +1,7 @@
 [package]
 name = "ganegan-desktop"
 version = "1.0.0"
+description = "Ad-free YouTube Music desktop client"
 edition = "2021"
 
 [lib]
