@@ -13,6 +13,11 @@ export function syncOsMediaMetadata(track: Track | null): void {
   }).catch(() => {});
 }
 
+export function syncOsMediaDuration(durationSecs: number): void {
+  if (!(durationSecs > 0)) return;
+  void invoke('media_set_duration', { durationSecs }).catch(() => {});
+}
+
 export function syncOsMediaPlayback(isPlaying: boolean, positionSecs?: number): void {
   void invoke('media_set_playback', {
     isPlaying,

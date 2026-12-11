@@ -11,6 +11,8 @@ pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(win) = app.get_webview_window("main") {
+                let _ = win.show();
+                let _ = win.unminimize();
                 let _ = win.set_focus();
             }
         }))
@@ -36,6 +38,7 @@ pub fn run() {
             audio::commands::audio_set_loudnorm,
             audio::commands::audio_set_gapless,
             media::media_set_metadata,
+            media::media_set_duration,
             media::media_set_playback,
         ]);
 

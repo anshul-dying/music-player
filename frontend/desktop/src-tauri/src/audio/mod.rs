@@ -69,30 +69,24 @@ impl AudioPlayer {
         self.apply_af(&dsp)
     }
 
-    /// Toggles loudness normalization and reapplies the combined `af` chain.
+    /// Toggles ReplayGain loudness normalization (`replaygain=track` / `no`).
     pub fn set_loudnorm(&self, enabled: bool) -> Result<(), String> {
         let mut dsp = self.dsp.lock().map_err(|e| e.to_string())?;
         dsp.loudnorm = enabled;
-        self.apply_af(&dsp)
+        self.mpv
+            .set_property("replaygain", if enabled { "track" } else { "no" })
+            .map_err(|e| e.to_string())
     }
 
     fn apply_af(&self, dsp: &DspState) -> Result<(), String> {
-        let mut stages: Vec<String> = Vec::new();
-        if let Some(ref eq) = dsp.eq_filter {
-            stages.push(eq.clone());
-        }
-        if dsp.loudnorm {
-            stages.push("loudnorm=I=-16:TP=-1.5:LRA=11".to_string());
-        }
-        if stages.is_empty() {
-            self.mpv
-                .command("af", &["clr", ""])
-                .map_err(|e| e.to_string())
-        } else {
-            let af_value = format!("lavfi=[{}]", stages.join(","));
-            self.mpv
-                .command("af", &["set", af_value.as_str()])
-                .map_err(|e| e.to_string())
+        match dsp.eq_filter {
+            Some(ref eq) => {
+                let af_value = format!("lavfi=[{eq}]");
+                self.mpv
+                    .command("af", &["set", af_value.as_str()])
+                    .map_err(|e| e.to_string())
+            }
+            None => self.mpv.command("af", &["clr"]).map_err(|e| e.to_string()),
         }
     }
 }

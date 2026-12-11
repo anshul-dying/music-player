@@ -69,7 +69,7 @@ fn toggle_main_window(app: &AppHandle) {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(target_os = "windows")]
 pub fn hide_on_close(window: &Window, event: &WindowEvent) {
     let WindowEvent::CloseRequested { api, .. } = event else {
         return;
@@ -77,3 +77,8 @@ pub fn hide_on_close(window: &Window, event: &WindowEvent) {
     api.prevent_close();
     let _ = window.hide();
 }
+
+/// On Linux desktop environments without a StatusNotifierWatcher (e.g. XFCE4 without SNI plugin),
+/// hiding the window leaves no way to restore it via libappindicator, so allow normal close there.
+#[cfg(target_os = "linux")]
+pub fn hide_on_close(_window: &Window, _event: &WindowEvent) {}

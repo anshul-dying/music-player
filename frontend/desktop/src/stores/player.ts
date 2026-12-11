@@ -1,47 +1,24 @@
 import { create } from 'zustand';
 import type { PlaybackState, RepeatMode, Track } from '@mp/player-core/native';
 import { audioDriver, engine, engineReady } from '../lib/engine';
-import { bindOsMediaListeners, syncOsMediaMetadata, syncOsMediaPlayback } from '../lib/osMedia';
+import { bindOsMediaListeners, syncOsMediaDuration, syncOsMediaMetadata, syncOsMediaPlayback } from '../lib/osMedia';
 import { bindPlaybackRecovery } from './playbackRecovery';
+import {
+  EQ_PRESETS,
+  PREF_KEYS,
+  normBands,
+  readInitialPrefs,
+  savePref,
+  type AudioQuality,
+  type EqPresetName,
+  type SleepTimerMode,
+} from './playerPrefs';
 
-export type SleepTimerMode = 'off' | '15m' | '30m' | '45m' | '60m' | 'end_of_track';
-export type AudioQuality = 'auto' | 'opus' | 'aac';
-export type EqPresetName = 'Flat' | 'Bass Boost' | 'Vocal' | 'Late Night' | 'Electronic' | 'Custom';
-
-export const EQ_PRESETS: Record<Exclude<EqPresetName, 'Custom'>, readonly number[]> = {
-  Flat: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  'Bass Boost': [6, 5, 4, 2, 0, 0, 0, 1, 2, 2],
-  Vocal: [-2, -2, 0, 2, 4, 5, 4, 2, 1, 0],
-  'Late Night': [3, 2, 1, 0, -1, -1, 0, 1, 2, 3],
-  Electronic: [5, 4, 2, 0, -2, 1, 2, 4, 5, 4],
-};
+export { EQ_PRESETS, type AudioQuality, type EqPresetName, type SleepTimerMode };
 
 const REPEAT_CYCLE: Record<RepeatMode, RepeatMode> = { off: 'all', all: 'one', one: 'off' };
-const KEYS = { eq: 'ganegan-dsp-eq', loud: 'ganegan-dsp-loudness', cf: 'ganegan-crossfade-sec', q: 'ganegan-audio-quality', sb: 'ganegan-sponsorblock' } as const;
-const clampDb = (db: number) => (Number.isFinite(db) ? Math.max(-12, Math.min(12, db)) : 0);
-const normBands = (b: readonly number[]) => Array.from({ length: 10 }, (_, i) => clampDb(b[i] ?? 0));
-const save = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ignore */ } };
-
-function readInitialPrefs() {
-  const p = { eqEnabled: true, eqPreset: 'Flat' as EqPresetName, eqBands: [...EQ_PRESETS.Flat], loudnessNormalization: true, crossfadeSec: 0, audioQuality: 'auto' as AudioQuality, sponsorBlock: false };
-  try {
-    const eq = JSON.parse(localStorage.getItem(KEYS.eq) || 'null');
-    if (eq) {
-      if (typeof eq.enabled === 'boolean') p.eqEnabled = eq.enabled;
-      if (typeof eq.preset === 'string') p.eqPreset = eq.preset as EqPresetName;
-      if (Array.isArray(eq.bands)) p.eqBands = normBands(eq.bands);
-    }
-    const loud = localStorage.getItem(KEYS.loud);
-    if (loud !== null) p.loudnessNormalization = loud !== 'false';
-    const cf = Number(localStorage.getItem(KEYS.cf));
-    if (Number.isFinite(cf)) p.crossfadeSec = Math.max(0, Math.min(12, Math.round(cf)));
-    const q = localStorage.getItem(KEYS.q);
-    if (q === 'auto' || q === 'opus' || q === 'aac') p.audioQuality = q;
-    const sb = localStorage.getItem(KEYS.sb);
-    if (sb !== null) p.sponsorBlock = sb === 'true';
-  } catch { /* ignore */ }
-  return p;
-}
+const save = savePref;
+const KEYS = PREF_KEYS;
 
 interface PlayerState {
   queue: Track[];
@@ -171,7 +148,10 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     await engine.next().catch(() => {});
   },
   previous: () => engine.previous().catch(() => {}),
-  seek: (seconds) => engine.seek(seconds),
+  seek: (seconds) => {
+    syncOsMediaPlayback(get().playbackState === 'playing', seconds);
+    return engine.seek(seconds);
+  },
   setVolume: (volume) => { engine.setVolume(volume); set({ isMuted: volume === 0 }); },
   toggleMute: () => { const { isMuted, volume } = get(); engine.setVolume(isMuted ? volume || 1 : 0); set({ isMuted: !isMuted }); },
   toggleShuffle: () => { const isShuffle = !get().isShuffle; engine.setShuffle(isShuffle); set({ isShuffle }); },
@@ -286,7 +266,10 @@ engine.on('stateChange', (playbackState) => {
   syncOsMediaPlayback(playbackState === 'playing', usePlayerStore.getState().currentTime);
 });
 engine.on('timeUpdate', (currentTime) => usePlayerStore.setState({ currentTime }));
-engine.on('durationChange', (duration) => usePlayerStore.setState({ duration }));
+engine.on('durationChange', (duration) => {
+  usePlayerStore.setState({ duration });
+  syncOsMediaDuration(duration);
+});
 engine.on('volumeChange', (volume) => { if (volume > 0) usePlayerStore.setState({ volume }); });
 bindPlaybackRecovery((error) => usePlayerStore.setState({ error }));
 bindOsMediaListeners({
