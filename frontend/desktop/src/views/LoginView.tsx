@@ -19,6 +19,7 @@ import {
 import { ArrowLeft, Check, Globe, Lock, LogIn, Mail, User, UserPlus } from 'lucide-react';
 import { AuthForgotView } from '../components/auth/AuthForgotView';
 import { AuthHeroHeader } from '../components/auth/AuthHeroHeader';
+import { AuthResetView } from '../components/auth/AuthResetView';
 import { useAuthStore } from '../stores/auth';
 import { useNavStore } from '../stores/nav';
 
@@ -27,8 +28,10 @@ type AuthMode = 'login' | 'register' | 'forgot';
 export function LoginView() {
   const { login, register, loginWithGoogle } = useAuthStore.getState();
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const route = useNavStore((s) => s.route);
   const { back, navigate } = useNavStore.getState();
   const canGoBack = useNavStore((s) => s.backStack.length > 0);
+  const isResetRoute = route.name === 'reset-password';
 
   const [mode, setMode] = useState<AuthMode>('login');
   const [name, setName] = useState('');
@@ -118,8 +121,13 @@ export function LoginView() {
       />
 
       <Box className="absolute top-6 left-6 sm:top-8 sm:left-8 z-20">
-        <Button variant="glass" size="sm" leftIcon={<ArrowLeft size={15} />} onClick={leaveLogin}>
-          Back to GaneGan
+        <Button
+          variant="glass"
+          size="sm"
+          leftIcon={<ArrowLeft size={15} />}
+          onClick={isResetRoute ? () => navigate({ name: 'login' }) : leaveLogin}
+        >
+          {isResetRoute ? 'Back to Sign In' : 'Back to GaneGan'}
         </Button>
       </Box>
 
@@ -127,9 +135,18 @@ export function LoginView() {
         variant="glass"
         className="relative z-10 w-full max-w-[420px] p-6 sm:p-7 backdrop-blur-3xl shadow-2xl rounded-2xl border-border-subtle bg-surface/90"
       >
-        <AuthHeroHeader mode={mode} />
+        <AuthHeroHeader mode={isResetRoute ? 'reset' : mode} />
 
-        {mode === 'forgot' ? (
+        {isResetRoute ? (
+          <CardContent>
+            <AuthResetView
+              token={route.token}
+              urlError={route.error}
+              onBack={() => navigate({ name: 'login' })}
+              onSuccess={() => navigate({ name: 'login' })}
+            />
+          </CardContent>
+        ) : mode === 'forgot' ? (
           <CardContent>
             <AuthForgotView initialEmail={email} onBack={() => setMode('login')} />
           </CardContent>

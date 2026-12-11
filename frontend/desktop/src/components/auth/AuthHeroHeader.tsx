@@ -2,13 +2,14 @@ import { Badge, BrandLogo, Flex, Heading, Stack, Text } from '@mp/dying';
 import { Sparkles } from 'lucide-react';
 
 export interface AuthHeroHeaderProps {
-  mode: 'login' | 'register' | 'forgot';
+  mode: 'login' | 'register' | 'forgot' | 'reset';
 }
 
 const SUBTITLES: Record<AuthHeroHeaderProps['mode'], string> = {
   login: 'Sign in to sync your playlists and radio mixes.',
   register: 'Create an account to save equalizer presets & favorites.',
   forgot: 'Enter your account email and we will send you a password reset link.',
+  reset: 'Choose a new password for your GaneGan account.',
 };
 
 export function AuthHeroHeader({ mode }: AuthHeroHeaderProps) {

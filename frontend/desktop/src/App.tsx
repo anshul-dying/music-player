@@ -29,6 +29,7 @@ function RouteView() {
     case 'playlist':
       return <PlaylistView id={route.id} />;
     case 'login':
+    case 'reset-password':
       return null;
   }
 }
@@ -81,7 +82,7 @@ export default function App() {
     };
   }, []);
 
-  if (routeName === 'login') {
+  if (routeName === 'login' || routeName === 'reset-password') {
     return <LoginView />;
   }
 

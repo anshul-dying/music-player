@@ -8,7 +8,8 @@ export type Route =
   | { name: 'album'; id: string }
   | { name: 'artist'; id: string }
   | { name: 'playlist'; id: string }
-  | { name: 'login' };
+  | { name: 'login' }
+  | { name: 'reset-password'; token: string; error?: string };
 
 interface NavState {
   route: Route;

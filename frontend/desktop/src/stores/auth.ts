@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { API_BASE_URL, authClient, setAuthToken } from "../lib/authClient";
-import { requestPasswordReset } from "better-auth/api";
+import { useNavStore } from "./nav";
 
 export interface DesktopUser {
     id: string;
@@ -157,8 +157,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         try {
             const parsed = new URL(rawUrl);
             if(parsed.protocol !== 'ganegan:') return;
+            if(parsed.pathname.includes('reset-password')) {
+                const token = parsed.searchParams.get('token') ?? '';
+                const error = parsed.searchParams.get('error') ?? undefined;
+                useNavStore.getState().navigate({ name: 'reset-password', token, error });
+                return;
+            }
             const token = parsed.searchParams.get('token');
-            if(token && !parsed.pathname.includes('reset-password')) {
+            if(token) {
                 setAuthToken(token);
             }
             await get().initializeSession();

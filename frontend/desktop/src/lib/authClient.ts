@@ -1,5 +1,4 @@
 /// <reference types="vite/client" />
-/// <reference types="vite/client" />
 import { createAuthClient } from "better-auth/react";
 
 const TOKEN_STORAGE_KEY = "ganegan-desktop-auth-token";
