@@ -149,7 +149,21 @@ export function FeedView({ feed }: { feed: 'home' | 'explore' }) {
         onGoHome={() => navigate({ name: 'home' })}
       >
         {(data) => {
-          const picks = data.quickPicks.slice(0, 16);
+          const fallbackPicks: Track[] =
+            feed === 'home' && userTracks.length > 0
+              ? userTracks
+              : data.shelves
+                  .flatMap((s) => s.items)
+                  .filter((item) => Boolean(item.videoId))
+                  .map((item) => ({
+                    id: item.videoId!,
+                    videoId: item.videoId!,
+                    title: item.title,
+                    artist: item.subtitle?.split('•')[0]?.trim() || 'Unknown Artist',
+                    duration: 0,
+                    thumbnail: item.thumbnail,
+                  }));
+          const picks = (data.quickPicks.length > 0 ? data.quickPicks : fallbackPicks).slice(0, 16);
           const shelves =
             feed === 'home' && data.shelves.length > 0 && userTracks.length > 0
               ? generateSyntheticShelves(data.shelves, {
