@@ -71,3 +71,26 @@ pub fn audio_set_speed(player: State<'_, AudioPlayer>, rate: f64) -> CommandResu
 pub fn audio_stop(player: State<'_, AudioPlayer>) -> CommandResult {
     player.mpv().command("stop", &[]).map_err(to_message)
 }
+
+#[tauri::command]
+pub fn audio_set_equalizer(
+    player: State<'_, AudioPlayer>,
+    enabled: bool,
+    bands: Vec<f64>,
+) -> CommandResult {
+    player.set_equalizer(enabled, &bands)
+}
+
+#[tauri::command]
+pub fn audio_set_loudnorm(player: State<'_, AudioPlayer>, enabled: bool) -> CommandResult {
+    player.set_loudnorm(enabled)
+}
+
+#[tauri::command]
+pub fn audio_set_gapless(player: State<'_, AudioPlayer>, enabled: bool) -> CommandResult {
+    let value = if enabled { "yes" } else { "no" };
+    player
+        .mpv()
+        .set_property("gapless-audio", value)
+        .map_err(to_message)
+}

@@ -7,6 +7,7 @@ import { usePlayerStore } from '../stores/player';
 import { QueryState } from '../components/QueryState';
 import { ShelfRow } from '../components/ShelfRow';
 import { TrackList } from '../components/TrackList';
+import { ArtistHeader } from '../components/ArtistHeader';
 import { CollectionHeader } from './CollectionHeader';
 
 function shuffled<T>(items: T[]): T[] {
@@ -92,7 +93,7 @@ function AlbumContent({ id }: { id: string }) {
             onShare={() => void copyShare(a.title, `https://music.youtube.com/browse/${encodeURIComponent(id)}`)}
             {...actions}
           />
-          <TrackList tracks={a.tracks} showAlbum={false} showThumbnails={false} />
+          <TrackList tracks={a.tracks} showAlbum={false} showThumbnails={true} />
         </Stack>
       )}
     </QueryState>
@@ -133,21 +134,18 @@ export function ArtistView({ id }: { id: string }) {
   const copyShare = useCopyShareLink();
   const artist = useQuery({ queryKey: ['artist', id], queryFn: () => engine.getArtist(id) });
   const actions = useCollectionActions(artist.data?.topSongs ?? []);
+  const { playWithRadio } = usePlayerStore.getState();
 
   return (
     <QueryState {...artist}>
       {(a) => (
         <Stack gap="10">
-          <CollectionHeader
-            kicker="Artist"
-            title={a.name}
-            coverUrl={a.avatarUrl}
-            roundCover
-            playLabel="Play top songs"
-            meta={a.subscribers}
-            description={a.description}
+          <ArtistHeader
+            artist={a}
+            isThisArtistPlaying={actions.isPlaying}
+            onPlayAll={(shuffle) => (shuffle ? actions.onShuffle?.() : actions.onPlay?.())}
+            onRadio={a.topSongs.length > 0 ? () => void playWithRadio(a.topSongs[0]) : undefined}
             onShare={() => void copyShare(a.name, `https://music.youtube.com/channel/${encodeURIComponent(id)}`)}
-            {...actions}
           />
           {a.topSongs.length > 0 && (
             <Stack gap="4">

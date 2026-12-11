@@ -4,10 +4,16 @@ import { create } from 'zustand';
 export type Route =
   | { name: 'home' }
   | { name: 'explore' }
+  | { name: 'library' }
   | { name: 'search'; query: string }
   | { name: 'album'; id: string }
   | { name: 'artist'; id: string }
   | { name: 'playlist'; id: string }
+  | { name: 'cloud-playlist'; id: string }
+  | { name: 'profile' }
+  | { name: 'settings' }
+  | { name: 'legal' }
+  | { name: 'privacy' }
   | { name: 'login' }
   | { name: 'reset-password'; token: string; error?: string };
 

@@ -1,6 +1,8 @@
 mod audio;
 #[cfg(target_os = "macos")]
 mod macos;
+mod media;
+mod tray;
 
 use tauri::Manager;
 
@@ -18,6 +20,8 @@ pub fn run() {
         .setup(|app| {
             let player = audio::AudioPlayer::new(app.handle().clone())?;
             app.manage(player);
+            app.manage(media::MediaController::new(app.handle()));
+            tray::init_tray(app.handle())?;
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -28,10 +32,17 @@ pub fn run() {
             audio::commands::audio_set_volume,
             audio::commands::audio_set_speed,
             audio::commands::audio_stop,
+            audio::commands::audio_set_equalizer,
+            audio::commands::audio_set_loudnorm,
+            audio::commands::audio_set_gapless,
+            media::media_set_metadata,
+            media::media_set_playback,
         ]);
 
     #[cfg(target_os = "macos")]
     let builder = builder.on_window_event(macos::hide_on_close);
+    #[cfg(not(target_os = "macos"))]
+    let builder = builder.on_window_event(tray::hide_on_close);
 
     let app = builder
         .build(tauri::generate_context!())

@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ThemeProvider, ToastProvider } from '@mp/dying';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import App from './App';
 import './app.css';
 
@@ -13,10 +14,12 @@ const queryClient = new QueryClient({
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <ThemeProvider defaultTheme="dark" storageKey="ganegan-desktop-theme">
+    <ThemeProvider defaultTheme="oled" enableSystem storageKey="dying-theme">
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
-          <App />
+          <ErrorBoundary onGoHome={() => window.location.reload()}>
+            <App />
+          </ErrorBoundary>
         </ToastProvider>
       </QueryClientProvider>
     </ThemeProvider>
