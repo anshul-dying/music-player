@@ -14,11 +14,24 @@ export function AppSidebar({ showQueue, onQueueToggle, onSearch }: AppSidebarPro
 
   return (
     <Sidebar>
-      <SidebarBrand
-        logo={<BrandLogo variant="app-icon" size={28} />}
-        title={<BrandLogo variant="wordmark" size="sm" />}
-        subtitle="Desktop"
-      />
+      <Box
+        role="button"
+        tabIndex={0}
+        onClick={() => navigate({ name: 'home' })}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            navigate({ name: 'home' });
+          }
+        }}
+        className="cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus rounded-xl"
+      >
+        <SidebarBrand
+          logo={<BrandLogo variant="app-icon" size={28} />}
+          title={<BrandLogo variant="wordmark" size="sm" />}
+          subtitle="Desktop"
+        />
+      </Box>
       <Box className="flex-1 overflow-y-auto">
         <SidebarNav title="Menu">
           <SidebarNavItem

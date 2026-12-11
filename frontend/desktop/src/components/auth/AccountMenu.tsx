@@ -1,5 +1,6 @@
 import {
   Avatar,
+  Box,
   Button,
   DropdownMenu,
   DropdownMenuContent,
@@ -7,7 +8,9 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  Stack,
   Text,
+  Tooltip,
 } from '@mp/dying';
 import { LogIn, LogOut } from 'lucide-react';
 import { useAuthStore } from '../../stores/auth';
@@ -22,9 +25,9 @@ export function AccountMenu() {
   if (!isAuthenticated || !user) {
     return (
       <Button
-        variant="outline"
+        variant="primary"
         size="sm"
-        leftIcon={<LogIn className="h-4 w-4" />}
+        leftIcon={<LogIn className="h-3.5 w-3.5" />}
         onClick={() => navigate({ name: 'login' })}
       >
         Sign In
@@ -36,18 +39,24 @@ export function AccountMenu() {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" className="gap-2 px-2">
-          <Avatar src={user.image ?? undefined} alt={user.name} fallback={initials} size="sm" />
-          <Text size="sm" className="max-w-32 truncate">
-            {user.name}
-          </Text>
-        </Button>
-      </DropdownMenuTrigger>
+      <Tooltip content={user.name}>
+        <DropdownMenuTrigger asChild>
+          <Box
+            role="button"
+            tabIndex={0}
+            aria-label={`Account: ${user.name}`}
+            className="cursor-pointer select-none rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus focus-visible:ring-offset-2 focus-visible:ring-offset-canvas"
+          >
+            <Avatar src={user.image ?? undefined} alt={user.name} fallback={initials} size="sm" />
+          </Box>
+        </DropdownMenuTrigger>
+      </Tooltip>
       <DropdownMenuContent align="end">
-        <DropdownMenuLabel>
-          <Text size="sm" weight="medium">{user.name}</Text>
-          <Text size="xs" className="text-text-secondary">{user.email}</Text>
+        <DropdownMenuLabel className="normal-case">
+          <Stack gap="0">
+            <Text size="sm" weight="medium">{user.name}</Text>
+            <Text size="xs" className="text-text-secondary">{user.email}</Text>
+          </Stack>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void logout()}>
