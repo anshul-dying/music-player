@@ -18,9 +18,11 @@ import {
   TabsTrigger,
   Text,
 } from '@mp/dying';
-import { Activity, ChevronDown, ChevronUp, Copy, Gauge, Moon, SlidersHorizontal } from 'lucide-react';
+import { Activity, ChevronDown, ChevronUp, Gauge, Moon, SlidersHorizontal } from 'lucide-react';
+import { audioDriver } from '../../lib/engine';
 import { usePlayerStore, type SleepTimerMode } from '../../stores/player';
 import { EqualizerPanel } from './EqualizerPanel';
+import { StatsForNerdsPanel } from './StatsForNerdsPanel';
 
 export interface PlaybackOptionsModalProps {
   open: boolean;
@@ -59,10 +61,12 @@ export function PlaybackOptionsModal({ open, onOpenChange }: PlaybackOptionsModa
   const setLoudnessNormalization = usePlayerStore((s) => s.setLoudnessNormalization);
 
   const [showStats, setShowStats] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   const isTimerActive = sleepTimerMode !== 'off';
   const videoId = currentTrack?.videoId || currentTrack?.id || 'N/A';
+  const trackTitle = currentTrack?.title || 'No active track';
+  const trackArtist = currentTrack?.artist || 'Unknown artist';
+  const stats = open ? audioDriver.getStreamDiagnostics() : null;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -186,38 +190,12 @@ export function PlaybackOptionsModal({ open, onOpenChange }: PlaybackOptionsModa
               </Flex>
             </Flex>
             {showStats && (
-              <Stack gap="2" className="rounded-xl bg-surface/60 p-3 border border-border-subtle">
-                <Flex justify="between" align="center">
-                  <Text size="xs" color="secondary">Video ID</Text>
-                  <Flex align="center" gap="1">
-                    <Text size="xs" weight="medium">{videoId}</Text>
-                    <Button
-                      variant="ghost"
-                      size="xs"
-                      onClick={() => {
-                        void navigator.clipboard.writeText(videoId);
-                        setCopied(true);
-                        setTimeout(() => setCopied(false), 1500);
-                      }}
-                    >
-                      <Copy className="h-3 w-3" />
-                      {copied ? 'Copied' : 'Copy'}
-                    </Button>
-                  </Flex>
-                </Flex>
-                <Flex justify="between">
-                  <Text size="xs" color="secondary">State</Text>
-                  <Text size="xs" weight="medium">{playbackState}</Text>
-                </Flex>
-                <Flex justify="between">
-                  <Text size="xs" color="secondary">Audio Backend</Text>
-                  <Text size="xs" weight="medium">libmpv (Native Desktop)</Text>
-                </Flex>
-                <Flex justify="between">
-                  <Text size="xs" color="secondary">Client</Text>
-                  <Text size="xs" weight="medium">VISIONOS</Text>
-                </Flex>
-              </Stack>
+              <StatsForNerdsPanel
+                videoId={videoId}
+                trackTitle={trackTitle}
+                trackArtist={trackArtist}
+                stats={stats}
+              />
             )}
           </Stack>
         </Stack>

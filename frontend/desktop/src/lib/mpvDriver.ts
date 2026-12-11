@@ -6,7 +6,7 @@ import type {
   AudioPlaybackState,
   SabrStreamConfig,
 } from '@mp/player-core/native';
-import { pickStream } from './streamPick';
+import { pickStream, type PickedStream } from './streamPick';
 import { userAgentForStream } from './userAgents';
 
 /** Payload of the Rust `audio` event (`src-tauri/src/audio/events.rs`). */
@@ -54,6 +54,7 @@ export class MpvAudioDriver implements AudioDriver {
   private duration = 0;
   private volume = 1;
   private rate = 1;
+  private lastStream: PickedStream | null = null;
 
   async initialize(): Promise<void> {
     if (this.unlisten) return;
@@ -87,6 +88,7 @@ export class MpvAudioDriver implements AudioDriver {
           : 'No playable audio URL in the stream manifest',
       );
     }
+    this.lastStream = stream;
 
     this.failPending(new DOMException('Superseded by a newer track', 'AbortError'));
     this.loaded = false;
@@ -168,6 +170,26 @@ export class MpvAudioDriver implements AudioDriver {
 
   getDuration(): number {
     return this.duration;
+  }
+
+  getStreamDiagnostics(): {
+    codec: string;
+    activeItag: number;
+    bitrate: number;
+    sampleRate: number;
+    activeClient: string;
+    pipeline: string;
+  } {
+    const itag = this.lastStream?.itag ?? 251;
+    const isOpus = this.lastStream?.codecs?.includes('opus') || itag === 251;
+    return {
+      codec: isOpus ? `Opus (itag ${itag})` : `AAC (itag ${itag})`,
+      activeItag: itag,
+      bitrate: this.lastStream?.bandwidth || (isOpus ? 160000 : 128000),
+      sampleRate: isOpus ? 48000 : 44100,
+      activeClient: 'VISIONOS',
+      pipeline: 'Direct Native (libmpv)',
+    };
   }
 
   isPaused(): boolean {
