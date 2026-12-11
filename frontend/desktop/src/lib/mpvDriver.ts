@@ -145,15 +145,21 @@ export class MpvAudioDriver implements AudioDriver {
   }
 
   setEqualizer(enabled: boolean, bands: number[]): void {
-    invoke('audio_set_equalizer', { enabled, bands }).catch(() => {});
+    invoke('audio_set_equalizer', { enabled, bands }).catch((err) => {
+      console.warn('[mpvDriver] setEqualizer failed:', err);
+    });
   }
 
   setLoudnorm(enabled: boolean): void {
-    invoke('audio_set_loudnorm', { enabled }).catch(() => {});
+    invoke('audio_set_loudnorm', { enabled }).catch((err) => {
+      console.warn('[mpvDriver] setLoudnorm failed:', err);
+    });
   }
 
   setGapless(enabled: boolean): void {
-    invoke('audio_set_gapless', { enabled }).catch(() => {});
+    invoke('audio_set_gapless', { enabled }).catch((err) => {
+      console.warn('[mpvDriver] setGapless failed:', err);
+    });
   }
 
   getCurrentTime(): number {

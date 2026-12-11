@@ -102,7 +102,12 @@ interface PlayerState {
 let queueRequest = 0;
 let radioFetchingFor: string | null = null;
 let sleepTimerInterval: ReturnType<typeof setInterval> | null = null;
+let eqDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 const clearSleep = () => { if (sleepTimerInterval) { clearInterval(sleepTimerInterval); sleepTimerInterval = null; } };
+const syncEqDebounced = (enabled: boolean, bands: number[]) => {
+  if (eqDebounceTimer) clearTimeout(eqDebounceTimer);
+  eqDebounceTimer = setTimeout(() => audioDriver.setEqualizer(enabled, bands), 60);
+};
 
 async function appendInfiniteRadio(track: Track): Promise<void> {
   if (!usePlayerStore.getState().infiniteRadio || radioFetchingFor === track.videoId) return;
@@ -216,7 +221,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
     const eqBands = normBands(get().eqBands.map((v, i) => (i === index ? db : v)));
     set({ eqPreset: 'Custom', eqBands });
     save(KEYS.eq, JSON.stringify({ enabled: get().eqEnabled, preset: 'Custom', bands: eqBands }));
-    audioDriver.setEqualizer(get().eqEnabled, eqBands);
+    syncEqDebounced(get().eqEnabled, eqBands);
   },
   setEqPreset: (eqPreset) => {
     const eqBands = eqPreset === 'Custom' ? [...get().eqBands] : [...EQ_PRESETS[eqPreset]];

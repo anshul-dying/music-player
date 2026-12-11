@@ -77,17 +77,23 @@ impl AudioPlayer {
     }
 
     fn apply_af(&self, dsp: &DspState) -> Result<(), String> {
-        let mut filters: Vec<&str> = Vec::new();
+        let mut stages: Vec<String> = Vec::new();
         if let Some(ref eq) = dsp.eq_filter {
-            filters.push(eq);
+            stages.push(eq.clone());
         }
         if dsp.loudnorm {
-            filters.push("lavfi=[loudnorm=I=-16:TP=-1.5:LRA=11]");
+            stages.push("loudnorm=I=-16:TP=-1.5:LRA=11".to_string());
         }
-        let af_value = filters.join(",");
-        self.mpv
-            .set_property("af", af_value.as_str())
-            .map_err(|e| e.to_string())
+        if stages.is_empty() {
+            self.mpv
+                .command("af", &["clr", ""])
+                .map_err(|e| e.to_string())
+        } else {
+            let af_value = format!("lavfi=[{}]", stages.join(","));
+            self.mpv
+                .command("af", &["set", af_value.as_str()])
+                .map_err(|e| e.to_string())
+        }
     }
 }
 
@@ -113,6 +119,6 @@ fn build_eq_filter(bands: &[f64]) -> Option<String> {
     if stages.is_empty() {
         None
     } else {
-        Some(format!("lavfi=[{}]", stages.join(",")))
+        Some(stages.join(","))
     }
 }
