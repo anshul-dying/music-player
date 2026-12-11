@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { PlaybackState, RepeatMode, Track } from '@mp/player-core/native';
 import { audioDriver, engine, engineReady } from '../lib/engine';
+import { bindOsMediaListeners, syncOsMediaMetadata, syncOsMediaPlayback } from '../lib/osMedia';
 import { bindPlaybackRecovery } from './playbackRecovery';
 
 export type SleepTimerMode = 'off' | '15m' | '30m' | '45m' | '60m' | 'end_of_track';
@@ -272,10 +273,23 @@ engine.on('trackChange', (track, index) => {
     void import('./library').then(({ useLibraryStore }) => useLibraryStore.getState().recordHistory(prev.currentTrack!, prev.currentTime * 1000));
   }
   usePlayerStore.setState({ currentTrack: track ? { ...track } : null, currentIndex: index });
+  syncOsMediaMetadata(track);
   if (track && prev.infiniteRadio && index >= engine.getQueue().length - 1) void appendInfiniteRadio(track);
 });
-engine.on('stateChange', (playbackState) => usePlayerStore.setState({ playbackState }));
+engine.on('stateChange', (playbackState) => {
+  usePlayerStore.setState({ playbackState });
+  syncOsMediaPlayback(playbackState === 'playing', usePlayerStore.getState().currentTime);
+});
 engine.on('timeUpdate', (currentTime) => usePlayerStore.setState({ currentTime }));
 engine.on('durationChange', (duration) => usePlayerStore.setState({ duration }));
 engine.on('volumeChange', (volume) => { if (volume > 0) usePlayerStore.setState({ volume }); });
 bindPlaybackRecovery((error) => usePlayerStore.setState({ error }));
+bindOsMediaListeners({
+  onPlay: () => { if (usePlayerStore.getState().playbackState !== 'playing') void usePlayerStore.getState().togglePlay(); },
+  onPause: () => { if (usePlayerStore.getState().playbackState === 'playing') void usePlayerStore.getState().togglePlay(); },
+  onToggle: () => void usePlayerStore.getState().togglePlay(),
+  onNext: () => void usePlayerStore.getState().next(),
+  onPrevious: () => void usePlayerStore.getState().previous(),
+  onStop: () => { void audioDriver.stop(); usePlayerStore.setState({ playbackState: 'idle', currentTime: 0 }); },
+  onSeek: (seconds) => void usePlayerStore.getState().seek(seconds),
+});
