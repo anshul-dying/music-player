@@ -1,22 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
-  Alert,
-  Box,
-  Button,
-  Card,
-  CardContent,
-  CardFooter,
-  Flex,
-  Form,
-  FormField,
-  Grainient,
-  Input,
-  SegmentedControl,
-  Separator,
-  Stack,
-  Text,
+  Alert, Box, Button, Card, CardContent, CardFooter, Flex, Form, FormField,
+  Grainient, Input, SegmentedControl, Separator, Stack, Text,
 } from '@mp/dying';
-import { ArrowLeft, Check, Globe, Lock, LogIn, Mail, User, UserPlus } from 'lucide-react';
+import { ArrowLeft, Check, Globe, Lock, LogIn, Mail, Sparkles, User, UserPlus } from 'lucide-react';
 import { AuthForgotView } from '../components/auth/AuthForgotView';
 import { AuthHeroHeader } from '../components/auth/AuthHeroHeader';
 import { AuthResetView } from '../components/auth/AuthResetView';
@@ -40,6 +27,7 @@ export function LoginView() {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [oauthWarning, setOauthWarning] = useState<string | null>(null);
 
   const leaveLogin = () => (canGoBack ? back() : navigate({ name: 'home' }));
 
@@ -53,6 +41,7 @@ export function LoginView() {
   const clearMessages = () => {
     setErrorMessage(null);
     setStatusMessage(null);
+    setOauthWarning(null);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -87,8 +76,25 @@ export function LoginView() {
       const res = await loginWithGoogle();
       if (!res.success) {
         setStatusMessage(null);
-        setErrorMessage(res.error || 'Google sign-in failed.');
+        setOauthWarning(res.error || 'Google sign-in is unavailable or timed out.');
       }
+    } catch {
+      setStatusMessage(null);
+      setOauthWarning('Google sign-in is not configured on this server.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleCreateDemoAccount = async () => {
+    clearMessages();
+    setIsLoading(true);
+    try {
+      const bytes = globalThis.crypto.getRandomValues(new Uint8Array(18));
+      const password = Array.from(bytes, (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 24);
+      const res = await register('GaneGan Listener', `demo-${globalThis.crypto.randomUUID()}@ganegan.app`, password);
+      if (!res.success) return setErrorMessage(res.error || 'Failed to create demo account.');
+      setStatusMessage('Demo account ready! Redirecting...');
     } finally {
       setIsLoading(false);
     }
@@ -98,25 +104,9 @@ export function LoginView() {
     <Box className="relative min-h-screen w-full flex items-center justify-center p-4 sm:p-6 overflow-hidden bg-canvas select-none">
       <Grainient
         colors={['#09090b', '#141416', '#2a1210', '#D6452B', '#FF6A4D']}
-        angle={55}
-        flow={0.8}
-        silk={0.35}
-        grainAmount={0.075}
-        type="linear"
-        bands={1}
-        softness={1}
-        scale={1}
-        speed={1}
-        grainSize={1.2}
-        grainAnimated
-        contrast={1.08}
-        saturation={0.9}
-        variation={0}
-        interactive
-        stir={1}
-        clickSwirl
-        intro
-        lightMode={false}
+        angle={55} flow={0.8} silk={0.35} grainAmount={0.075} type="linear" bands={1}
+        softness={1} scale={1} speed={1} grainSize={1.2} grainAnimated contrast={1.08}
+        saturation={0.9} variation={0} interactive stir={1} clickSwirl intro lightMode={false}
         className="fixed inset-0 pointer-events-none"
       />
 
@@ -169,6 +159,22 @@ export function LoginView() {
               {errorMessage && (
                 <Alert variant="error" title="Authentication Failed" onClose={() => setErrorMessage(null)} className="text-xs py-2.5">
                   {errorMessage}
+                </Alert>
+              )}
+              {oauthWarning && (
+                <Alert variant="warning" title="Google OAuth Unavailable" onClose={() => setOauthWarning(null)} className="text-xs py-2.5">
+                  <Stack gap="2">
+                    <Text size="xs" color="secondary">{oauthWarning}</Text>
+                    <Flex gap="2" wrap="wrap">
+                      <Button type="button" variant="secondary" size="xs" leftIcon={<Sparkles size={13} />} onClick={handleCreateDemoAccount} disabled={isLoading}>
+                        Create Demo Account (1-Click)
+                      </Button>
+                      <Button type="button" variant="ghost" size="xs" onClick={leaveLogin} disabled={isLoading}>
+                        Continue as Guest
+                      </Button>
+                    </Flex>
+                    <Text size="xs" color="tertiary">Demo accounts are temporary. Once you sign out you cannot sign back in.</Text>
+                  </Stack>
                 </Alert>
               )}
               {statusMessage && (

@@ -1,5 +1,6 @@
-import { PlayerBar } from '@mp/dying';
-import { toTrackData } from '../lib/mappers';
+import { FloatingPlayerPill, useToast } from '@mp/dying';
+import { useLibraryStore } from '../stores/library';
+import { useModalStore } from '../stores/modals';
 import { routeForBrowseId, useNavStore } from '../stores/nav';
 import { usePlayerStore } from '../stores/player';
 
@@ -8,36 +9,78 @@ export interface PlayerDockProps {
   onQueueToggle: () => void;
 }
 
-export function PlayerDock({ showQueue, onQueueToggle }: PlayerDockProps) {
+export function PlayerDock(_props: PlayerDockProps) {
+  const { toast } = useToast();
   const s = usePlayerStore();
   const navigate = useNavStore((n) => n.navigate);
+  const track = s.currentTrack;
 
-  const openAlbum = () => {
-    const route = s.currentTrack?.albumId ? routeForBrowseId(s.currentTrack.albumId) : null;
-    if (route) navigate(route);
+  const isLiked = useLibraryStore((lib) => (track ? lib.isLiked(track.videoId || track.id) : false));
+  const toggleLike = useLibraryStore((lib) => lib.toggleLike);
+  const nowPlayingOpen = useModalStore((m) => m.nowPlayingOpen);
+  const nowPlayingTab = useModalStore((m) => m.nowPlayingTab);
+  const { openNowPlaying, closeNowPlaying, setAddToPlaylistTrack, setPlaybackOptionsOpen } =
+    useModalStore.getState();
+
+  if (!track) return null;
+
+  const handleToggleLike = async () => {
+    const liked = await toggleLike(track);
+    toast({
+      title: liked ? 'Added to Liked Music' : 'Removed from Liked Music',
+      description: track.title,
+      variant: 'success',
+    });
+  };
+
+  const handleShare = async () => {
+    const url = `https://music.youtube.com/watch?v=${encodeURIComponent(track.videoId || track.id)}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ title: 'Link copied', description: track.title, variant: 'success' });
+    } catch {
+      toast({ title: 'Could not copy link', variant: 'error' });
+    }
   };
 
   return (
-    <PlayerBar
-      currentTrack={s.currentTrack ? toTrackData(s.currentTrack) : null}
-      isPlaying={s.playbackState === 'playing' || s.playbackState === 'loading'}
+    <FloatingPlayerPill
+      title={track.title}
+      artist={track.artist}
+      album={track.album}
+      artworkUrl={track.thumbnail}
+      isPlaying={s.playbackState === 'playing'}
       currentTime={s.currentTime}
-      duration={s.duration || s.currentTrack?.duration || 0}
-      volume={s.isMuted ? 0 : s.volume}
+      duration={s.duration || track.duration || 0}
+      volume={s.volume}
       isMuted={s.isMuted}
       isShuffle={s.isShuffle}
       repeatMode={s.repeatMode}
-      showQueue={showQueue}
-      onPlayPause={() => s.togglePlay()}
-      onPrevious={() => s.previous()}
-      onNext={() => s.next()}
-      onSeek={(seconds) => s.seek(seconds)}
+      isLiked={isLiked}
+      isLyricsOpen={nowPlayingOpen && nowPlayingTab === 'lyrics'}
+      isExpanded={nowPlayingOpen}
+      onToggleLike={() => void handleToggleLike()}
+      onPlayPause={() => void s.togglePlay()}
+      onPrevious={() => void s.previous()}
+      onNext={() => void s.next()}
+      onSeek={(seconds) => void s.seek(seconds)}
       onVolumeChange={(volume) => s.setVolume(volume)}
-      onMuteToggle={() => s.toggleMute()}
-      onShuffleToggle={() => s.toggleShuffle()}
-      onRepeatToggle={() => s.toggleRepeat()}
-      onQueueToggle={onQueueToggle}
-      onExpandNowPlaying={openAlbum}
+      onToggleMute={() => s.toggleMute()}
+      onToggleShuffle={() => s.toggleShuffle()}
+      onToggleRepeat={() => s.toggleRepeat()}
+      onToggleLyrics={() => {
+        if (nowPlayingOpen && nowPlayingTab === 'lyrics') closeNowPlaying();
+        else openNowPlaying('lyrics');
+      }}
+      onToggleExpand={() => (nowPlayingOpen ? closeNowPlaying() : openNowPlaying())}
+      onExpandNowPlaying={() => (nowPlayingOpen ? closeNowPlaying() : openNowPlaying())}
+      onMoreOptions={() => setPlaybackOptionsOpen(true)}
+      onArtistClick={() => {
+        const route = track.artistId ? routeForBrowseId(track.artistId) : null;
+        if (route) navigate(route);
+      }}
+      onAddToPlaylist={() => setAddToPlaylistTrack(track)}
+      onShare={() => void handleShare()}
     />
   );
 }
