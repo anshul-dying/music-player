@@ -193,6 +193,7 @@ pub fn media_set_playback(
     is_playing: bool,
     position_secs: Option<f64>,
 ) {
+    crate::tray::set_playing(is_playing);
     if let Some(ref tx) = state.tx {
         let _ = tx.send(MediaUpdate::Playback {
             playing: is_playing,
