@@ -14,7 +14,7 @@ import {
   Stack,
   Text,
 } from '@mp/dying';
-import type { Track } from '@mp/player-core/native';
+import { generateSyntheticShelves, type Track } from '@mp/player-core/native';
 import { Play } from 'lucide-react';
 import { engine } from '../lib/engine';
 import { toTrackData } from '../lib/mappers';
@@ -63,14 +63,40 @@ export function FeedView({ feed }: { feed: 'home' | 'explore' }) {
   const isPlaying = usePlayerStore((s) => s.playbackState === 'playing');
   const { playTracks, playWithRadio, addToQueue, togglePlay } = usePlayerStore.getState();
   const likedTracks = useLibraryStore((s) => s.likedTracks);
+  const history = useLibraryStore((s) => s.history);
   const setAddToPlaylistTrack = useModalStore((s) => s.setAddToPlaylistTrack);
   const navigate = useNavStore((s) => s.navigate);
 
+  const userTracks = useMemo<Track[]>(() => {
+    const seen = new Set<string>();
+    const fromHistory: Track[] = [];
+    for (const h of history) {
+      if (seen.has(h.videoId)) continue;
+      seen.add(h.videoId);
+      fromHistory.push({
+        id: h.videoId,
+        videoId: h.videoId,
+        title: h.title || 'Unknown Track',
+        artist: h.artist || 'Unknown Artist',
+        thumbnail: h.albumArt || '',
+        duration: h.durationSec ?? 0,
+      });
+    }
+    return fromHistory.length > 0 ? fromHistory : likedTracks;
+  }, [history, likedTracks]);
+
   const query = useQuery({
-    queryKey: ['feed', feed, activeParams],
+    queryKey: ['feed', feed, activeParams, feed === 'home' ? userTracks.length : 0],
     queryFn: () => {
-      if (activeParams) return engine.getHomeFeed(activeParams);
-      return feed === 'home' ? engine.getHomeFeed() : engine.getExploreFeed();
+      if (activeParams) {
+        return engine.getHomeFeed(
+          activeParams,
+          feed === 'home' ? { history: userTracks, likedTracks, enableSynthetic: true } : undefined,
+        );
+      }
+      return feed === 'home'
+        ? engine.getHomeFeed(undefined, { history: userTracks, likedTracks, enableSynthetic: true })
+        : engine.getExploreFeed();
     },
   });
 
@@ -124,6 +150,15 @@ export function FeedView({ feed }: { feed: 'home' | 'explore' }) {
       >
         {(data) => {
           const picks = data.quickPicks.slice(0, 16);
+          const shelves =
+            feed === 'home' && data.shelves.length > 0 && userTracks.length > 0
+              ? generateSyntheticShelves(data.shelves, {
+                  history: userTracks,
+                  likedTracks,
+                  fallbackSeedTracks: picks,
+                  enableSynthetic: true,
+                })
+              : data.shelves;
           const clusters: Track[][] = [];
           for (let i = 0; i < picks.length && clusters.length < 4; i += 4) {
             clusters.push(picks.slice(i, i + 4));
@@ -192,7 +227,7 @@ export function FeedView({ feed }: { feed: 'home' | 'explore' }) {
                 </Stack>
               )}
 
-              {data.shelves.map((shelf) => (
+              {shelves.map((shelf) => (
                 <ShelfRow key={shelf.id} title={shelf.title} items={shelf.items} />
               ))}
             </Stack>
