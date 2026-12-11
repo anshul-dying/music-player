@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  Badge,
   Button,
   Card,
   CardContent,
@@ -10,7 +11,9 @@ import {
   Flex,
   PageHeader,
   SegmentedControl,
+  Select,
   Separator,
+  Slider,
   Stack,
   Switch,
   Tabs,
@@ -22,11 +25,12 @@ import {
   useToast,
   type Theme,
 } from '@mp/dying';
-import { Download, EyeOff, LogOut, Monitor, Moon, Sparkles, Sun, Trash2 } from 'lucide-react';
+import { openUrl } from '@tauri-apps/plugin-opener';
+import { Download, EyeOff, LogOut, Monitor, Moon, Shield, Sparkles, Sun, Trash2 } from 'lucide-react';
 import { API_BASE_URL, getAuthToken } from '../lib/authClient';
 import { useAuthStore } from '../stores/auth';
 import { useNavStore } from '../stores/nav';
-import { usePlayerStore } from '../stores/player';
+import { usePlayerStore, type AudioQuality } from '../stores/player';
 import { SettingsDeleteAccountDialog } from '../components/SettingsDeleteAccountDialog';
 
 const SPEED_OPTIONS = [0.75, 1.0, 1.25, 1.5, 1.75, 2.0] as const;
@@ -52,6 +56,14 @@ export function SettingsView() {
   const setPlaybackRate = usePlayerStore((s) => s.setPlaybackRate);
   const infiniteRadio = usePlayerStore((s) => s.infiniteRadio);
   const toggleInfiniteRadio = usePlayerStore((s) => s.toggleInfiniteRadio);
+  const audioQuality = usePlayerStore((s) => s.audioQuality);
+  const setAudioQuality = usePlayerStore((s) => s.setAudioQuality);
+  const crossfadeSec = usePlayerStore((s) => s.crossfadeSec);
+  const setCrossfadeSec = usePlayerStore((s) => s.setCrossfadeSec);
+  const loudnessNormalization = usePlayerStore((s) => s.loudnessNormalization);
+  const setLoudnessNormalization = usePlayerStore((s) => s.setLoudnessNormalization);
+  const sponsorBlock = usePlayerStore((s) => s.sponsorBlock);
+  const setSponsorBlock = usePlayerStore((s) => s.setSponsorBlock);
 
   const [isExporting, setIsExporting] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -143,17 +155,42 @@ export function SettingsView() {
             </CardHeader>
             <CardContent>
               <Stack gap="5">
+                <Flex justify="between" align="center" gap="4">
+                  <Stack gap="0">
+                    <Text size="sm" weight="medium">Audio Quality Preference</Text>
+                    <Text size="xs" color="secondary">Select preferred codec/bitrate tier when available.</Text>
+                  </Stack>
+                  <Select value={audioQuality} onChange={(e) => setAudioQuality(e.target.value as AudioQuality)} wrapperClassName="w-56 shrink-0" aria-label="Audio Quality Preference">
+                    <option value="auto">Auto (Opus 251 / AAC 140)</option>
+                    <option value="opus">High (Opus 251 · ~160kbps)</option>
+                    <option value="aac">Compatible (AAC 140 · ~128kbps)</option>
+                  </Select>
+                </Flex>
+                <Separator />
+                <Stack gap="2">
+                  <Flex justify="between" align="center">
+                    <Stack gap="0">
+                      <Text size="sm" weight="medium">Crossfade / Prefetch Overlap</Text>
+                      <Text size="xs" color="secondary">Transition overlap between tracks (0s = gapless).</Text>
+                    </Stack>
+                    <Badge variant="glass" size="sm">{crossfadeSec}s</Badge>
+                  </Flex>
+                  <Slider value={[crossfadeSec]} onValueChange={(v) => setCrossfadeSec(v[0] ?? 0)} min={0} max={12} step={1} aria-label="Crossfade duration in seconds" />
+                </Stack>
+                <Separator />
+                <Flex justify="between" align="center" gap="4">
+                  <Stack gap="0">
+                    <Text size="sm" weight="medium">Loudness Normalization (ReplayGain)</Text>
+                    <Text size="xs" color="secondary">Normalize track volume to -14 LUFS.</Text>
+                  </Stack>
+                  <Switch checked={loudnessNormalization} onCheckedChange={setLoudnessNormalization} aria-label="Loudness Normalization" />
+                </Flex>
+                <Separator />
                 <Stack gap="2">
                   <Text size="sm" weight="medium">Default Playback Speed</Text>
                   <Flex gap="2" wrap="wrap">
                     {SPEED_OPTIONS.map((rate) => (
-                      <Button
-                        key={rate}
-                        variant={playbackRate === rate ? 'primary' : 'secondary'}
-                        size="sm"
-                        className="rounded-full"
-                        onClick={() => setPlaybackRate(rate)}
-                      >
+                      <Button key={rate} variant={playbackRate === rate ? 'primary' : 'secondary'} size="sm" className="rounded-full" onClick={() => setPlaybackRate(rate)}>
                         {rate}x
                       </Button>
                     ))}
@@ -163,9 +200,17 @@ export function SettingsView() {
                 <Flex justify="between" align="center" gap="4">
                   <Stack gap="0">
                     <Text size="sm" weight="medium">Infinite Radio / Automix</Text>
-                    <Text size="xs" color="secondary">Automatically queue similar songs when starting radio.</Text>
+                    <Text size="xs" color="secondary">Automatically queue similar songs when reaching the end.</Text>
                   </Stack>
                   <Switch checked={infiniteRadio} onCheckedChange={toggleInfiniteRadio} aria-label="Infinite Radio" />
+                </Flex>
+                <Separator />
+                <Flex justify="between" align="center" gap="4">
+                  <Stack gap="0">
+                    <Text size="sm" weight="medium">Skip Non-Music Intros &amp; Outros (SponsorBlock)</Text>
+                    <Text size="xs" color="secondary">Automatically skip non-music segments on music videos.</Text>
+                  </Stack>
+                  <Switch checked={sponsorBlock} onCheckedChange={setSponsorBlock} aria-label="Enable SponsorBlock segment skipping" />
                 </Flex>
               </Stack>
             </CardContent>
@@ -223,6 +268,16 @@ export function SettingsView() {
                       Sign In
                     </Button>
                   )}
+                </Flex>
+                <Separator />
+                <Flex align="center" gap="3" wrap="wrap">
+                  <Shield size={14} className="text-text-tertiary" />
+                  <Button variant="ghost" size="xs" onClick={() => navigate({ name: 'legal' })}>
+                    Legal &amp; Disclaimers
+                  </Button>
+                  <Button variant="ghost" size="xs" onClick={() => navigate({ name: 'privacy' })}>
+                    Privacy Policy
+                  </Button>
                 </Flex>
               </Stack>
             </CardContent>

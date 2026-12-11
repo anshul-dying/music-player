@@ -28,6 +28,9 @@ pub fn run() {
             audio::commands::audio_set_volume,
             audio::commands::audio_set_speed,
             audio::commands::audio_stop,
+            audio::commands::audio_set_equalizer,
+            audio::commands::audio_set_loudnorm,
+            audio::commands::audio_set_gapless,
         ]);
 
     #[cfg(target_os = "macos")]

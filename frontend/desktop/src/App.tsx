@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppShell, useToast } from '@mp/dying';
 import { getCurrent, onOpenUrl } from '@tauri-apps/plugin-deep-link';
 import { AppHeader } from './components/AppHeader';
@@ -8,6 +8,7 @@ import { PlayerDock } from './components/PlayerDock';
 import { ShellBottomNav } from './components/ShellBottomNav';
 import { ShellCommandPalette } from './components/ShellCommandPalette';
 import { ShellDynamicAccentSync } from './components/ShellDynamicAccentSync';
+import { ShortcutsCheatSheetModal } from './components/ShortcutsCheatSheetModal';
 import { SpotifyImportModal } from './components/SpotifyImportModal';
 import { AddToPlaylistModal } from './components/library/AddToPlaylistModal';
 import { CreatePlaylistDialog } from './components/library/CreatePlaylistDialog';
@@ -22,6 +23,7 @@ import { usePlayerStore } from './stores/player';
 import { CloudPlaylistView } from './views/CloudPlaylistView';
 import { AlbumView, ArtistView, PlaylistView } from './views/CollectionViews';
 import { FeedView } from './views/FeedView';
+import { LegalView, PrivacyView } from './views/LegalViews';
 import { LibraryView } from './views/LibraryView';
 import { LoginView } from './views/LoginView';
 import { ProfileView } from './views/ProfileView';
@@ -50,6 +52,10 @@ function RouteView() {
       return <ProfileView />;
     case 'settings':
       return <SettingsView />;
+    case 'legal':
+      return <LegalView />;
+    case 'privacy':
+      return <PrivacyView />;
     case 'login':
     case 'reset-password':
       return null;
@@ -84,6 +90,8 @@ export default function App() {
     setPlaybackOptionsOpen,
   } = useModalStore();
 
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
   const searchRef = useRef<HTMLInputElement>(null);
   const focusSearch = useCallback(() => {
     searchRef.current?.focus();
@@ -100,13 +108,18 @@ export default function App() {
     if (nowPlayingOpen) closeNowPlaying();
     else openNowPlaying();
   }, [nowPlayingOpen, openNowPlaying, closeNowPlaying]);
+  const toggleShortcuts = useCallback(() => {
+    setShortcutsOpen((prev) => !prev);
+  }, []);
   const closeModals = useCallback(() => {
-    if (addToPlaylistTrack) setAddToPlaylistTrack(null);
+    if (shortcutsOpen) setShortcutsOpen(false);
+    else if (addToPlaylistTrack) setAddToPlaylistTrack(null);
     else if (createPlaylistOpen) setCreatePlaylistOpen(false);
     else if (spotifyImportOpen) setSpotifyImportOpen(false);
     else if (playbackOptionsOpen) setPlaybackOptionsOpen(false);
     else if (nowPlayingOpen) closeNowPlaying();
   }, [
+    shortcutsOpen,
     addToPlaylistTrack,
     createPlaylistOpen,
     spotifyImportOpen,
@@ -119,7 +132,7 @@ export default function App() {
     closeNowPlaying,
   ]);
 
-  useShortcuts({ focusSearch, toggleLyrics, toggleFullPlayer, closeModals });
+  useShortcuts({ focusSearch, toggleLyrics, toggleFullPlayer, toggleShortcuts, closeModals });
   usePlayerErrorToast();
 
   useEffect(() => {
@@ -166,7 +179,11 @@ export default function App() {
           <RouteView />
         </ErrorBoundary>
       </AppShell>
-      <ShellCommandPalette onOpenPlaybackOptions={() => setPlaybackOptionsOpen(true)} />
+      <ShellCommandPalette
+        onOpenPlaybackOptions={() => setPlaybackOptionsOpen(true)}
+        onOpenShortcuts={() => setShortcutsOpen(true)}
+      />
+      <ShortcutsCheatSheetModal open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <PlaybackOptionsModal open={playbackOptionsOpen} onOpenChange={setPlaybackOptionsOpen} />
       <CreatePlaylistDialog open={createPlaylistOpen} onOpenChange={setCreatePlaylistOpen} />
       <AddToPlaylistModal

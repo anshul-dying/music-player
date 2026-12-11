@@ -12,6 +12,7 @@ import {
   Compass,
   EyeOff,
   Home,
+  Keyboard,
   Library,
   Mic2,
   Palette,
@@ -31,12 +32,13 @@ import { usePlayerStore } from '../stores/player';
 
 export interface ShellCommandPaletteProps {
   onOpenPlaybackOptions?: () => void;
+  onOpenShortcuts?: () => void;
 }
 
 const THEME_CYCLE: ResolvedTheme[] = ['dark', 'oled', 'light'];
 
 /** Global Cmd/Ctrl+K command palette matching Web's navigation, playback, and appearance actions. */
-export function ShellCommandPalette({ onOpenPlaybackOptions }: ShellCommandPaletteProps) {
+export function ShellCommandPalette({ onOpenPlaybackOptions, onOpenShortcuts }: ShellCommandPaletteProps) {
   const [open, setOpen] = useState(false);
 
   const navigate = useNavStore((s) => s.navigate);
@@ -198,6 +200,22 @@ export function ShellCommandPalette({ onOpenPlaybackOptions }: ShellCommandPalet
             {reduceTransparency ? 'Enable' : 'Reduce'} Transparency
           </CommandItem>
         </CommandGroup>
+
+        {onOpenShortcuts && (
+          <CommandGroup heading="Help">
+            <CommandItem
+              icon={<Keyboard className="h-4 w-4" />}
+              shortcut="?"
+              keywords={['shortcuts', 'keyboard', 'hotkeys', 'help', 'keys']}
+              onSelect={() => {
+                setOpen(false);
+                onOpenShortcuts();
+              }}
+            >
+              Keyboard Shortcuts
+            </CommandItem>
+          </CommandGroup>
+        )}
       </CommandList>
     </CommandPalette>
   );

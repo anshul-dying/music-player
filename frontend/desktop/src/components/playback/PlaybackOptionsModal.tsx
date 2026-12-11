@@ -11,10 +11,16 @@ import {
   Flex,
   Separator,
   Stack,
+  Switch,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   Text,
 } from '@mp/dying';
 import { Activity, ChevronDown, ChevronUp, Copy, Gauge, Moon, SlidersHorizontal } from 'lucide-react';
 import { usePlayerStore, type SleepTimerMode } from '../../stores/player';
+import { EqualizerPanel } from './EqualizerPanel';
 
 export interface PlaybackOptionsModalProps {
   open: boolean;
@@ -49,6 +55,8 @@ export function PlaybackOptionsModal({ open, onOpenChange }: PlaybackOptionsModa
   const sleepTimerMode = usePlayerStore((s) => s.sleepTimerMode);
   const sleepTimerRemaining = usePlayerStore((s) => s.sleepTimerRemaining);
   const setSleepTimer = usePlayerStore((s) => s.setSleepTimer);
+  const loudnessNormalization = usePlayerStore((s) => s.loudnessNormalization);
+  const setLoudnessNormalization = usePlayerStore((s) => s.setLoudnessNormalization);
 
   const [showStats, setShowStats] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -71,7 +79,14 @@ export function PlaybackOptionsModal({ open, onOpenChange }: PlaybackOptionsModa
           </Flex>
         </DialogHeader>
 
-        <Stack gap="4" className="py-2">
+        <Tabs defaultValue="playback" variant="underline">
+          <TabsList>
+            <TabsTrigger value="playback">Playback</TabsTrigger>
+            <TabsTrigger value="equalizer">Equalizer</TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="playback">
+            <Stack gap="4" className="py-2">
           <Stack gap="2">
             <Flex justify="between" align="center">
               <Flex align="center" gap="2">
@@ -126,6 +141,20 @@ export function PlaybackOptionsModal({ open, onOpenChange }: PlaybackOptionsModa
 
           <Separator />
 
+          <Flex justify="between" align="center" gap="3">
+            <Stack gap="0">
+              <Text size="sm" weight="semibold">Loudness Normalization</Text>
+              <Text size="xs" color="secondary">Target -14 LUFS using track loudness</Text>
+            </Stack>
+            <Switch
+              checked={loudnessNormalization}
+              onCheckedChange={setLoudnessNormalization}
+              aria-label="Enable ReplayGain loudness normalization"
+            />
+          </Flex>
+
+          <Separator />
+
           <Stack gap="2">
             <Button
               variant="ghost"
@@ -175,6 +204,12 @@ export function PlaybackOptionsModal({ open, onOpenChange }: PlaybackOptionsModa
             )}
           </Stack>
         </Stack>
+          </TabsContent>
+
+          <TabsContent value="equalizer">
+            <EqualizerPanel />
+          </TabsContent>
+        </Tabs>
 
         <DialogFooter>
           <Button variant="secondary" onClick={() => onOpenChange(false)}>

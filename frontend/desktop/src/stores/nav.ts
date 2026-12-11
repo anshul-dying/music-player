@@ -12,6 +12,8 @@ export type Route =
   | { name: 'cloud-playlist'; id: string }
   | { name: 'profile' }
   | { name: 'settings' }
+  | { name: 'legal' }
+  | { name: 'privacy' }
   | { name: 'login' }
   | { name: 'reset-password'; token: string; error?: string };
 

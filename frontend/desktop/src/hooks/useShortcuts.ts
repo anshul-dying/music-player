@@ -6,6 +6,7 @@ export interface UseShortcutsOptions {
   focusSearch: () => void;
   toggleLyrics?: () => void;
   toggleFullPlayer?: () => void;
+  toggleShortcuts?: () => void;
   closeModals?: () => void;
 }
 
@@ -66,9 +67,15 @@ export function useShortcuts(options: UseShortcutsOptions) {
 
       if (isTyping(e.target)) return;
 
-      if (e.key === '/' && !cmd && !e.altKey) {
+      if (e.key === '/' && !e.shiftKey && !cmd && !e.altKey) {
         e.preventDefault();
         optionsRef.current.focusSearch();
+        return;
+      }
+
+      if ((e.key === '?' || (e.code === 'Slash' && e.shiftKey)) && !cmd && !e.altKey && optionsRef.current.toggleShortcuts) {
+        e.preventDefault();
+        optionsRef.current.toggleShortcuts();
         return;
       }
 

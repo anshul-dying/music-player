@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { FullPlayerView, type RelatedItem, useToast } from '@mp/dying';
 import type { LyricsResponse } from '@mp/api-contract';
 import { apiFetch } from '../../lib/apiClient';
@@ -11,6 +12,7 @@ import { usePlayerStore } from '../../stores/player';
 
 export function NowPlayingOverlay() {
   const { toast } = useToast();
+  const prefersReduced = useReducedMotion();
   const open = useModalStore((m) => m.nowPlayingOpen);
   const activeTab = useModalStore((m) => m.nowPlayingTab);
   const { closeNowPlaying, setNowPlayingTab } = useModalStore.getState();
@@ -63,10 +65,8 @@ export function NowPlayingOverlay() {
     enabled: open && Boolean(videoId) && activeTab === 'related',
   });
 
-  if (!open || !currentTrack) return null;
-
   const likedIds = new Set(likedTracks.map((t) => t.videoId || t.id));
-  const trackData = { ...toTrackData(currentTrack), isLiked: likedIds.has(videoId) };
+  const trackData = currentTrack ? { ...toTrackData(currentTrack), isLiked: likedIds.has(videoId) } : null;
   const queueData = queue.map((t) => ({ ...toTrackData(t), isLiked: likedIds.has(t.videoId || t.id) }));
 
   const lyricsPayload = lyricsQuery.data
@@ -101,74 +101,87 @@ export function NowPlayingOverlay() {
   };
 
   return (
-    <FullPlayerView
-      track={trackData}
-      isPlaying={playbackState === 'playing'}
-      currentTime={currentTime}
-      duration={duration || currentTrack.duration || 0}
-      onPlayPause={() => void togglePlay()}
-      onSeek={(sec) => void seek(sec)}
-      onClose={closeNowPlaying}
-      activeTab={activeTab}
-      onTabChange={setNowPlayingTab}
-      queue={queueData}
-      currentIndex={currentIndex}
-      isShuffle={isShuffle}
-      infiniteRadio={infiniteRadio}
-      onToggleInfiniteRadio={toggleInfiniteRadio}
-      activeQueueFilter={queueFilter}
-      onQueueFilterChange={(filter) => void setQueueFilter(filter)}
-      onSaveQueue={() => void handleSaveQueue()}
-      onSelectTrack={(td) => {
-        const idx = queue.findIndex((q) => (q.videoId || q.id) === td.id);
-        if (idx >= 0) void playIndex(idx);
-      }}
-      onRemoveFromQueue={(id) => {
-        const idx = queue.findIndex((q) => (q.videoId || q.id) === id);
-        if (idx >= 0) removeFromQueue(idx);
-      }}
-      onMoveQueueItem={moveQueueItem}
-      lyrics={lyricsPayload}
-      isLyricsLoading={lyricsQuery.isPending}
-      related={relatedItems}
-      onSelectRelated={(item) => {
-        if (item.browseId) {
-          const r = routeForBrowseId(item.browseId);
-          if (r) {
-            closeNowPlaying();
-            navigate(r);
-          }
-          return;
-        }
-        if (item.videoId) {
-          void playWithRadio({
-            id: item.videoId,
-            videoId: item.videoId,
-            title: item.title,
-            artist: item.subtitle || 'YouTube Music',
-            thumbnail: item.thumbnailUrl || item.thumbnail || '',
-            duration: 0,
-          });
-        }
-      }}
-      onLikeToggle={() => {
-        void toggleLike(currentTrack).then((liked) => {
-          toast({
-            title: liked ? 'Added to Liked Music' : 'Removed from Liked Music',
-            description: currentTrack.title,
-            variant: 'success',
-          });
-        });
-      }}
-      onShare={async () => {
-        const url = `https://music.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
-        try {
-          await navigator.clipboard.writeText(url);
-          toast({ title: 'Link copied', description: currentTrack.title, variant: 'success' });
-        } catch {
-          toast({ title: 'Could not copy link', variant: 'error' });
-        }
-      }}
-    />
+    <AnimatePresence>
+      {open && currentTrack && trackData && (
+        <motion.div
+          key="now-playing-overlay"
+          initial={prefersReduced ? false : { opacity: 0, y: 28 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={prefersReduced ? undefined : { opacity: 0, y: 20 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="h-full w-full pb-24 will-change-transform"
+        >
+          <FullPlayerView
+            track={trackData}
+            isPlaying={playbackState === 'playing'}
+            currentTime={currentTime}
+            duration={duration || currentTrack.duration || 0}
+            onPlayPause={() => void togglePlay()}
+            onSeek={(sec) => void seek(sec)}
+            onClose={closeNowPlaying}
+            activeTab={activeTab}
+            onTabChange={setNowPlayingTab}
+            queue={queueData}
+            currentIndex={currentIndex}
+            isShuffle={isShuffle}
+            infiniteRadio={infiniteRadio}
+            onToggleInfiniteRadio={toggleInfiniteRadio}
+            activeQueueFilter={queueFilter}
+            onQueueFilterChange={(filter) => void setQueueFilter(filter)}
+            onSaveQueue={() => void handleSaveQueue()}
+            onSelectTrack={(td) => {
+              const idx = queue.findIndex((q) => (q.videoId || q.id) === td.id);
+              if (idx >= 0) void playIndex(idx);
+            }}
+            onRemoveFromQueue={(id) => {
+              const idx = queue.findIndex((q) => (q.videoId || q.id) === id);
+              if (idx >= 0) removeFromQueue(idx);
+            }}
+            onMoveQueueItem={moveQueueItem}
+            lyrics={lyricsPayload}
+            isLyricsLoading={lyricsQuery.isPending}
+            related={relatedItems}
+            onSelectRelated={(item) => {
+              if (item.browseId) {
+                const r = routeForBrowseId(item.browseId);
+                if (r) {
+                  closeNowPlaying();
+                  navigate(r);
+                }
+                return;
+              }
+              if (item.videoId) {
+                void playWithRadio({
+                  id: item.videoId,
+                  videoId: item.videoId,
+                  title: item.title,
+                  artist: item.subtitle || 'YouTube Music',
+                  thumbnail: item.thumbnailUrl || item.thumbnail || '',
+                  duration: 0,
+                });
+              }
+            }}
+            onLikeToggle={() => {
+              void toggleLike(currentTrack).then((liked) => {
+                toast({
+                  title: liked ? 'Added to Liked Music' : 'Removed from Liked Music',
+                  description: currentTrack.title,
+                  variant: 'success',
+                });
+              });
+            }}
+            onShare={async () => {
+              const url = `https://music.youtube.com/watch?v=${encodeURIComponent(videoId)}`;
+              try {
+                await navigator.clipboard.writeText(url);
+                toast({ title: 'Link copied', description: currentTrack.title, variant: 'success' });
+              } catch {
+                toast({ title: 'Could not copy link', variant: 'error' });
+              }
+            }}
+          />
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }

@@ -144,6 +144,18 @@ export class MpvAudioDriver implements AudioDriver {
     return this.rate;
   }
 
+  setEqualizer(enabled: boolean, bands: number[]): void {
+    invoke('audio_set_equalizer', { enabled, bands }).catch(() => {});
+  }
+
+  setLoudnorm(enabled: boolean): void {
+    invoke('audio_set_loudnorm', { enabled }).catch(() => {});
+  }
+
+  setGapless(enabled: boolean): void {
+    invoke('audio_set_gapless', { enabled }).catch(() => {});
+  }
+
   getCurrentTime(): number {
     return this.currentTime;
   }
