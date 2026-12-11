@@ -156,18 +156,35 @@ export function PlaybackOptionsModal({ open, onOpenChange }: PlaybackOptionsModa
           <Separator />
 
           <Stack gap="2">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="justify-between px-2"
+            <Flex
+              role="button"
+              tabIndex={0}
+              justify="between"
+              align="center"
               onClick={() => setShowStats((v) => !v)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setShowStats((v) => !v);
+                }
+              }}
+              className="cursor-pointer rounded-lg px-1 py-1.5 select-none hover:bg-surface/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-border-focus"
             >
               <Flex align="center" gap="2">
                 <Activity className="h-4 w-4 text-text-secondary" />
                 <Text size="sm" weight="semibold">Stats for Nerds</Text>
               </Flex>
-              {showStats ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            </Button>
+              <Flex align="center" gap="2">
+                <Badge variant={playbackState === 'playing' ? 'success' : 'glass'} size="sm">
+                  {playbackState.toUpperCase()}
+                </Badge>
+                {showStats ? (
+                  <ChevronUp className="h-4 w-4 text-text-tertiary" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-text-tertiary" />
+                )}
+              </Flex>
+            </Flex>
             {showStats && (
               <Stack gap="2" className="rounded-xl bg-surface/60 p-3 border border-border-subtle">
                 <Flex justify="between" align="center">
