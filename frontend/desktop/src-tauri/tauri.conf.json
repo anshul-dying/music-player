@@ -40,6 +40,9 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "macOS": {
+      "minimumSystemVersion": "15.0"
+    },
     "linux": {
       "deb": {
         "depends": ["libmpv2"]

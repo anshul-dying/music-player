@@ -11,6 +11,7 @@ for tool in dylibbundler install_name_tool codesign hdiutil; do
   command -v "$tool" >/dev/null || { echo "Missing $tool. Run: brew install dylibbundler" >&2; exit 1; }
 done
 
+export MACOSX_DEPLOYMENT_TARGET="${MACOSX_DEPLOYMENT_TARGET:-15.0}"
 pnpm tauri build --bundles app
 
 BUNDLE_DIR=src-tauri/target/release/bundle
